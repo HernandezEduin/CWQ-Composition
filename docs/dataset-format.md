@@ -21,7 +21,11 @@ output/qa/
 ├── cwq_qa_5hop.csv
 ├── cwq_qa_sa_nhop.csv
 ├── cwq_qa_ma_nhop.csv
-└── cwq_qa_supplementary.csv
+├── cwq_qa_supplementary.csv
+└── parquet/                   # Optional Stage 04c
+    ├── train.parquet
+    ├── dev.parquet
+    └── test.parquet
 ```
 
 The KG and QA are separate. `triplets.txt` is headerless, tab-separated
@@ -74,3 +78,7 @@ reconstructed endpoints. `Composition-Answer` is optional source metadata
 and may be empty.
 The pre-enrichment `Paths-Label` is archived in the local enrichment logs
 rather than retained as a duplicate supplementary column.
+
+## Optional Parquet export
+
+See [Stage 04c](parquet-export.md) for the split files and native nested column types. The primary CSV and supplementary table remain unchanged.

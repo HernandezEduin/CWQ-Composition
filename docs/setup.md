@@ -29,6 +29,7 @@ cwq_composition/
 │   ├── 03d_enrich_cvt.py
 │   ├── 04a_verify_qa.py
 │   ├── 04b_organize_qa.py
+│   ├── 04c_export_parquet.py
 │   └── test_*.py
 ├── scripts/
 │   ├── download_data.sh
@@ -113,6 +114,7 @@ python -m pip install -r requirements.txt
 python code/test_core.py
 python code/test_stage3d.py
 python code/test_download_cwq.py
+python code/test_export_parquet.py
 
 # Run the full selected construction.
 bash ./scripts/reconstruct.sh
@@ -144,3 +146,7 @@ interpreter path if necessary. `FREEBASE_GLOB` must remain a single quoted glob.
 The DuckDB pin reflects the recorded environment; if unavailable for your
 platform, install a compatible version explicitly and verify all reference
 checks rather than assuming byte-identical results.
+
+## Optional split Parquet files
+
+Run `python code/04c_export_parquet.py` on an existing completed reconstruction, or add `--parquet` to `bash ./scripts/reconstruct.sh` for a fresh run. See [Parquet export](parquet-export.md).

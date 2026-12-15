@@ -13,6 +13,7 @@
 | 7 | `code/04a_verify_qa.py` | `output/qa_verified/` |
 | 8 | `code/04b_organize_qa.py` | `output/qa_clean/` |
 | 9 | `code/03d_enrich_cvt.py` | `output/kg/`, `output/qa/` |
+| 10 (optional) | `code/04c_export_parquet.py` | `output/qa/parquet/` |
 
 Stage 03d runs **after** 04b because it synchronizes metadata with cleaned QA.
 The selected graph is the union of the depth-3 frequency-pruned graph
@@ -30,3 +31,5 @@ All commands in the linked stage guides assume the repository root as the workin
 - [03c — Multilingual metadata](entity-metadata.md#stage-03c-multilingual-canonical-metadata)
 - [04a/04b — QA verification and organization](qa-verification.md)
 - [03d — Type-aware CVT labels](entity-metadata.md#stage-03d-type-aware-cvt-metadata-and-path-labels)
+
+- [04c — Optional QA Parquet export](parquet-export.md)

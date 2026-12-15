@@ -16,3 +16,4 @@
 | [Evaluation scope](evaluation.md) | Navigation semantics and limitations |
 | [Verification and logs](verification.md) | Audit files, regression tests and reproducibility checks |
 | [Licensing and citations](licensing.md) | Upstream licensing, redistribution and references |
+| [Optional QA Parquet export](parquet-export.md) | Split files, native nested types and validation |

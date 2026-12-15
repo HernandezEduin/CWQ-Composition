@@ -45,10 +45,13 @@ CWQ-Composition/
 |---|---|
 | KG | `output/kg/` |
 | QA | `output/qa/` |
+| QA Parquet (optional) | `output/qa/parquet/` |
 | Pre-CVT metadata control | `output/kg_pre_cvt/` |
 | Verification | `logs/reconstruction_reference_check.json` |
 
 The December 2026 reference build contains **104,638 entities, 450 relations, 673,581 triples and 12,032 QA instances** (9,746 train / 1,115 dev / 1,171 test), with 63,588 reference paths. See [dataset format](docs/dataset-format.md) and [reference statistics](docs/statistics.md).
+
+Optional: run `python code/04c_export_parquet.py` after reconstruction to export train, dev and test Parquet files, or use `bash ./scripts/reconstruct.sh --parquet` for a fresh run. See [Parquet export](docs/parquet-export.md).
 
 ## Documentation
 

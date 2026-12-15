@@ -11,7 +11,7 @@ FREEBASE_GLOB="${FREEBASE_GLOB:-freebase/data/*.parquet}"
 
 if [[ "${1:-}" == "--help" ]]; then
     cat <<'EOF'
-Usage: bash scripts/reconstruct.sh
+Usage: bash scripts/reconstruct.sh [--parquet]
 Inputs: ./source and ./freebase; generated artifacts: ./output; audit logs: ./logs.
 Environment: PYTHON (python), THREADS (16), MEMORY (16GB),
 FREEBASE_GLOB (freebase/data/*.parquet; quote when overriding).
@@ -19,7 +19,10 @@ No source downloads, installs, or deletion of existing results.
 EOF
     exit 0
 fi
-if (( $# != 0 )); then
+EXPORT_PARQUET=0
+if [[ $# == 1 && "$1" == "--parquet" ]]; then
+    EXPORT_PARQUET=1
+elif (( $# != 0 )); then
     echo "Unknown arguments; use --help." >&2; exit 2
 fi
 
@@ -73,7 +76,7 @@ run "04b | Organize QA and remove train-overlapping test questions" 04b_organize
     --qa output/qa_verified/cwq_qa_nhop.csv \
     --output output/qa_clean --logs logs/qa_clean
 
-# Stage 03d enriches the canonical KG and cleaned QA, so it runs last.
+# Stage 03d enriches the canonical KG and cleaned QA before optional export.
 run "03d | Enrich typed CVTs and synchronize Paths-Label" 03d_enrich_cvt.py \
     --freebase "$FREEBASE_GLOB" --manifest logs/02_freebase_manifest.json \
     --graph output/kg_pre_cvt --qa-dir output/qa_clean --seeds output/seeds \
@@ -83,4 +86,8 @@ run "03d | Enrich typed CVTs and synchronize Paths-Label" 03d_enrich_cvt.py \
 
 printf '\n========== Reference-run comparison ==========\n'
 "$PYTHON" -u code/compare_reference.py
+
+if (( EXPORT_PARQUET )); then
+    run "04c | Export typed QA Parquet splits" 04c_export_parquet.py
+fi
 printf '\nReconstruction complete.\nBenchmark KG: output/kg/\nBenchmark QA: output/qa/\nAudit logs: logs/\n'
