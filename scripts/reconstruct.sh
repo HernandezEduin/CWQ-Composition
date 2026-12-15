@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Reproduce the selected CWQ-Composition directional-hybrid + typed-CVT benchmark.
 set -Eeuo pipefail
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR/.."
 
 PYTHON="${PYTHON:-python}"
 THREADS="${THREADS:-16}"
