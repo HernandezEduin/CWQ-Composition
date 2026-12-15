@@ -19,9 +19,12 @@ selection, expansion, pruning, multilingual titles and generated CVT labels).
 Check any CWQ-derived aliases or other inherited metadata before releasing
 the KG separately.
 
-The code license is separate from upstream data licenses. A license for
-the reconstruction code should be selected and added by its rights holders
-before publishing; this README does not grant a license on their behalf.
+The original CWQ-Composition reconstruction code and its associated original
+documentation are licensed under the [MIT License](../LICENSE), copyright
+(c) 2026 CWQ-Composition contributors. This license is separate from upstream
+data licenses. It does not cover ComplexWebQuestions or Freebase data or grant
+redistribution rights to derived QA or KG artifacts. Those remain subject to
+the applicable upstream terms and any additional rights or permissions.
 
 Do not commit `source/`, `freebase/`, `output/`, `logs/`, generated QA/KG, scratch files, or
 detailed audit logs to the public code repository. Some logs contain

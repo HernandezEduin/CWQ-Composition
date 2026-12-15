@@ -33,6 +33,7 @@ CWQ-Composition/
 ├── freebase/   # Freebase Parquet files (local)
 ├── output/     # Generated QA, KG and intermediate files (local)
 ├── logs/       # Construction and verification logs (local)
+├── LICENSE
 └── requirements.txt
 ```
 
@@ -60,6 +61,6 @@ The December 2026 reference build contains **104,638 entities, 450 relations, 67
 
 The KG is benchmark-conditioned using released queries from all splits. Test answers are reconstructed from Freebase, not the official withheld answers. Reference trajectories and SPARQL are evaluation annotations, not inference inputs.
 
-Freebase is distributed under [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/). CWQ's original notice does not unambiguously license redistribution of its question data; seek clarification before publishing derived QA. The reconstruction code license is separate and has not yet been specified. See [licensing and attribution](docs/licensing.md).
+Freebase is distributed under [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/). CWQ's original notice does not unambiguously license redistribution of its question data; seek clarification before publishing derived QA. The reconstruction code and its original documentation are licensed under the [MIT License](LICENSE), which does not extend to upstream data or grant redistribution rights to derived datasets. See [licensing and attribution](docs/licensing.md).
 
 Please cite Alon Talmor and Jonathan Berant (2018), [The Web as a Knowledge-base for Answering Complex Questions](https://aclanthology.org/N18-1059/), and attribute Freebase and CleverThis when using this reconstruction.
