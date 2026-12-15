@@ -26,47 +26,7 @@ fi
 trap 'rc=$?; printf "\nReconstruction failed (exit %s) at line %s: %s\n" "$rc" "$LINENO" "$BASH_COMMAND" >&2; exit "$rc"' ERR
 
 # Preflight before creating any output.
-"$PYTHON" - "$FREEBASE_GLOB" "$THREADS" <<'PY'
-import glob, sys
-from pathlib import Path
-if sys.version_info < (3, 10):
-    raise SystemExit("Python 3.10+ required")
-try:
-    import duckdb
-except ImportError:
-    raise SystemExit("Install requirements: python -m pip install -r requirements.txt")
-print("Python:", sys.version.split()[0], "| DuckDB:", duckdb.__version__)
-if duckdb.__version__ != "2.0.1":
-    print("WARNING: reference run used DuckDB 2.0.1; results may differ.", file=sys.stderr)
-try:
-    assert int(sys.argv[2]) > 0
-except (ValueError, AssertionError):
-    raise SystemExit("THREADS must be a positive integer")
-for split in ("train", "dev", "test"):
-    candidates = [Path("source") / f"{prefix}_{split}.json"
-                  for prefix in ("ComplexWebQuestions", "ComplexWebQuestion")]
-    matches = [p for p in candidates if p.is_file()]
-    if len(matches) != 1:
-        raise SystemExit(f"Expected exactly one CWQ source JSON for {split}: {candidates}")
-files = sorted(glob.glob(sys.argv[1]))
-if not files or any(not Path(p).is_file() for p in files):
-    raise SystemExit(f"No valid Freebase Parquet files: {sys.argv[1]}")
-print(f"Freebase files: {len(files)}; {sum(Path(p).stat().st_size for p in files):,} bytes")
-schema = set(duckdb.connect().read_parquet(files[0]).columns)
-needed = {"subject", "predicate", "object", "object_type", "object_language", "object_datatype"}
-if not needed <= schema:
-    raise SystemExit(f"Missing Freebase columns: {sorted(needed - schema)}")
-for script in ("cwq_common.py", "01_prepare_qa.py", "02a_extract_seeds.py",
-               "02b_extract_directional_seeds.py", "03a_expand_graph.py",
-               "03b_directional_prune.py", "03c_graph_metadata.py",
-               "04a_verify_qa.py", "04b_organize_qa.py", "03d_enrich_cvt.py"):
-    if not (Path("code") / script).is_file():
-        raise SystemExit(f"Missing required script: code/{script}")
-for name in ("output", "logs"):
-    p = Path(name)
-    if p.is_symlink() or (p.exists() and (not p.is_dir() or any(p.iterdir()))):
-        raise SystemExit(f"Refusing to overwrite existing results: {p}. Move the existing directory aside or use a fresh checkout.")
-PY
+"$PYTHON" -u code/preflight.py "$FREEBASE_GLOB" "$THREADS"
 
 run() {
     printf '\n========== %s ==========\n' "$1"
@@ -122,28 +82,5 @@ run "03d | Enrich typed CVTs and synchronize Paths-Label" 03d_enrich_cvt.py \
     --threads "$THREADS" --memory "$MEMORY"
 
 printf '\n========== Reference-run comparison ==========\n'
-"$PYTHON" - <<'PY'
-import json
-from pathlib import Path
-actual = json.loads(Path("logs/cvt_enrichment/03d_summary.json").read_text())
-expected = {"nodes":104638,"relations":450,"triples":673581,"qa_count":12032,
-            "reference_paths":63588,"qa_answer_pairs":41399,"cvt_type_members":10340,
-            "titles_changed":9354,"unnamed_after":17,
-            "by_split":{"train":9746,"dev":1115,"test":1171},
-            "triplets_sha256":"f6345b1fef2f36fd9e078d49149aca6a98271fcc528d9094c3c363ddc34a2057"}
-mismatches = []
-for key, value in expected.items():
-    observed = actual.get(key)
-    print(f"{key}: {observed} (reference: {value})")
-    if observed != value:
-        mismatches.append(key)
-if mismatches:
-    print("WARNING: reference-run differences:", ", ".join(mismatches))
-    print("Inspect source manifests and audit logs before claiming exact reproduction.")
-else:
-    print("All selected reference-run checks match.")
-Path("logs/reconstruction_reference_check.json").write_text(
-    json.dumps({"expected":expected,"observed":{k:actual.get(k) for k in expected},
-                "mismatches":mismatches},indent=2)+"\n")
-PY
+"$PYTHON" -u code/compare_reference.py
 printf '\nReconstruction complete.\nBenchmark KG: output/kg/\nBenchmark QA: output/qa/\nAudit logs: logs/\n'

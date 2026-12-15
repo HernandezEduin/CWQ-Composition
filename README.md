@@ -14,7 +14,7 @@ bash ./scripts/download_data.sh
 bash ./scripts/reconstruct.sh
 ```
 
-If the inputs are already downloaded, skip the download step. Place the original CWQ v1.1 JSON files in `source/` and Freebase Parquet shards in `freebase/data/`. The downloader uses the original CWQ v1.1 Dropbox ZIP and extracts only the three question files. If you already have the ZIP, use:
+If the inputs are already downloaded, skip the download step. Place the original CWQ v1.1 JSON files in `source/` and Freebase Parquet shards in `freebase/data/`. The downloader uses the original CWQ v1.1 Dropbox ZIP and extracts only the three question files. A downloaded ZIP is retained under `source/` for reuse. If you already have the ZIP, use:
 
 ```bash
 CWQ_ZIP=/path/to/CWQ_V1_1.zip bash ./scripts/download_data.sh cwq
