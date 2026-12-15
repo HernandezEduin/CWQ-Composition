@@ -19,10 +19,10 @@ def read_qa(path):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--qa', type=Path, default=Path('qa_temp/cwq_qa_nhop.csv'))
+    p.add_argument('--qa', type=Path, default=Path('output/qa_temp/cwq_qa_nhop.csv'))
     p.add_argument('--logs', type=Path, default=Path('logs'))
     p.add_argument('--freebase', help='Parquet glob, e.g. freebase/data/*.parquet')
-    p.add_argument('--output', type=Path, default=Path('seeds'))
+    p.add_argument('--output', type=Path, default=Path('output/seeds'))
     p.add_argument('--threads', type=int, default=8)
     p.add_argument('--memory', default='8GB')
     p.add_argument('--materialize', action='store_true', help='Cache relation-filtered edges on disk')

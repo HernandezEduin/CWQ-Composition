@@ -187,7 +187,7 @@ def synchronize(rows,titles,rel_titles,edges,cvts):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--freebase',required=True);p.add_argument('--manifest',type=Path,default=Path('logs/02_freebase_manifest.json'))
-    p.add_argument('--graph',type=Path,required=True);p.add_argument('--qa-dir',type=Path,required=True);p.add_argument('--seeds',type=Path,default=Path('seeds'))
+    p.add_argument('--graph',type=Path,required=True);p.add_argument('--qa-dir',type=Path,required=True);p.add_argument('--seeds',type=Path,default=Path('output/seeds'))
     p.add_argument('--output-graph',type=Path,required=True);p.add_argument('--output-qa',type=Path,required=True);p.add_argument('--logs',type=Path,required=True)
     p.add_argument('--threads',type=int,default=16);p.add_argument('--memory',default='16GB');a=p.parse_args()
     csv.field_size_limit(sys.maxsize)

@@ -6,9 +6,9 @@ from cwq_common import *
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--freebase',required=True,help='Quoted Parquet glob')
-    p.add_argument('--seeds',type=Path,default=Path('seeds'))
-    p.add_argument('--initial-nodes',type=Path,default=Path('qa_temp/node_data.csv'))
-    p.add_argument('--output',type=Path,default=Path('link_prediction'))
+    p.add_argument('--seeds',type=Path,default=Path('output/seeds'))
+    p.add_argument('--initial-nodes',type=Path,default=Path('output/qa_temp/node_data.csv'))
+    p.add_argument('--output',type=Path,default=Path('output/link_prediction'))
     p.add_argument('--logs',type=Path,default=Path('logs'))
     p.add_argument('--hops',required=True,type=int,choices=(0,1,2),help='0=seed only; 1/2=incident-edge expansion from seed nodes')
     p.add_argument('--relation-scope',choices=('all','seed'),required=True,help='all MID-to-MID predicates, or seed predicates only')

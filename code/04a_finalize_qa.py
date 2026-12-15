@@ -5,10 +5,10 @@ from pathlib import Path
 from cwq_common import *
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--qa',type=Path,default=Path('qa_temp/cwq_qa_nhop.csv'))
-    p.add_argument('--seeds',type=Path,default=Path('seeds'))
-    p.add_argument('--graph',type=Path,default=Path('link_prediction'))
-    p.add_argument('--output',type=Path,default=Path('qa'))
+    p.add_argument('--qa',type=Path,default=Path('output/qa_temp/cwq_qa_nhop.csv'))
+    p.add_argument('--seeds',type=Path,default=Path('output/seeds'))
+    p.add_argument('--graph',type=Path,default=Path('output/link_prediction'))
+    p.add_argument('--output',type=Path,default=Path('output/qa'))
     p.add_argument('--logs',type=Path,default=Path('logs'))
     a=p.parse_args(); log=logger('04_finalize',a.logs); log.info('Arguments: %s',vars(a))
     sstats=json.loads((a.seeds/'statistics.json').read_text())

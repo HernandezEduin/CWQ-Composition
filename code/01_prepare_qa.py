@@ -6,7 +6,7 @@ from cwq_common import *
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--source',type=Path,default=Path('source'))
-    ap.add_argument('--output',type=Path,default=Path('qa_temp'))
+    ap.add_argument('--output',type=Path,default=Path('output/qa_temp'))
     ap.add_argument('--logs',type=Path,default=Path('logs'))
     ap.add_argument('--rog',type=Path,help='Optional CSV with id and JSON q_entity; display-label hints only')
     a=ap.parse_args(); log=logger('01_prepare',a.logs); out=fresh(a.output)

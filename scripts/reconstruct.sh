@@ -11,8 +11,8 @@ FREEBASE_GLOB="${FREEBASE_GLOB:-freebase/data/*.parquet}"
 
 if [[ "${1:-}" == "--help" ]]; then
     cat <<'EOF'
-Usage: bash reconstruct.sh
-Run from a clean checkout containing ./source and ./freebase.
+Usage: bash scripts/reconstruct.sh
+Inputs: ./source and ./freebase; generated artifacts: ./output; audit logs: ./logs.
 Environment: PYTHON (python), THREADS (16), MEMORY (16GB),
 FREEBASE_GLOB (freebase/data/*.parquet; quote when overriding).
 No source downloads, installs, or deletion of existing results.
@@ -60,68 +60,65 @@ for script in ("cwq_common.py", "01_prepare_qa.py", "02a_extract_seeds.py",
                "02b_extract_directional_seeds.py", "03a_expand_graph.py",
                "03b_directional_prune.py", "03c_graph_metadata.py",
                "04a_finalize_qa.py", "04b_organize_qa.py", "03d_enrich_cvt.py"):
-    if not Path(script).is_file():
-        raise SystemExit(f"Missing required script: {script}")
-for name in ("qa_temp", "seeds", "seeds_directional", "expanded",
-             "graph_directional_selected", "link_prediction_directional",
-             "qa_final_directional", "qa_final_clean",
-             "link_prediction_directional_typed_v2", "qa_final_typed_v2", "logs"):
+    if not (Path("code") / script).is_file():
+        raise SystemExit(f"Missing required script: code/{script}")
+for name in ("output", "logs"):
     p = Path(name)
     if p.is_symlink() or (p.exists() and (not p.is_dir() or any(p.iterdir()))):
-        raise SystemExit(f"Refusing to overwrite existing results: {p}. Use a fresh checkout.")
+        raise SystemExit(f"Refusing to overwrite existing results: {p}. Move the existing directory aside or use a fresh checkout.")
 PY
 
 run() {
     printf '\n========== %s ==========\n' "$1"
     shift
-    "$PYTHON" -u "$@"
+    "$PYTHON" -u "code/$1" "${@:2}"
 }
 
 run "01 | Prepare temporary QA" 01_prepare_qa.py \
-    --source source --output qa_temp --logs logs
+    --source source --output output/qa_temp --logs logs
 
 run "02a | Validate query grammar" 02a_extract_seeds.py \
-    --qa qa_temp/cwq_qa_nhop.csv --logs logs --validate-only
+    --qa output/qa_temp/cwq_qa_nhop.csv --logs logs --validate-only
 
 run "02a | Extract native seeds and reference paths" 02a_extract_seeds.py \
-    --qa qa_temp/cwq_qa_nhop.csv --freebase "$FREEBASE_GLOB" \
-    --output seeds --logs logs --threads "$THREADS" --memory "$MEMORY" --names
+    --qa output/qa_temp/cwq_qa_nhop.csv --freebase "$FREEBASE_GLOB" \
+    --output output/seeds --logs logs --threads "$THREADS" --memory "$MEMORY" --names
 
 run "02b | Extract observed traversal directions" 02b_extract_directional_seeds.py \
-    --qa qa_temp/cwq_qa_nhop.csv --seeds seeds \
-    --output seeds_directional --logs logs
+    --qa output/qa_temp/cwq_qa_nhop.csv --seeds output/seeds \
+    --output output/seeds_directional --logs logs
 
 run "03a | Expand bidirectionally to depth 3" 03a_expand_graph.py \
-    --freebase "$FREEBASE_GLOB" --qa qa_temp/cwq_qa_nhop.csv \
-    --seeds seeds --output expanded --logs logs --hops 3 \
+    --freebase "$FREEBASE_GLOB" --qa output/qa_temp/cwq_qa_nhop.csv \
+    --seeds output/seeds --output output/expanded --logs logs --hops 3 \
     --threads "$THREADS" --memory "$MEMORY"
 
 run "03b | Directional hybrid pruning (depth 3, threshold 80)" 03b_directional_prune.py \
-    --expanded expanded --seeds seeds --directed-seeds seeds_directional \
+    --expanded output/expanded --seeds output/seeds --directed-seeds output/seeds_directional \
     --policy hybrid --depths 3 --thresholds 80 \
-    --output graph_directional_selected --logs logs/directional_selected \
+    --output output/graph_directional_selected --logs logs/directional_selected \
     --threads "$THREADS" --memory "$MEMORY" --export-all
 
 run "03c | Resolve multilingual metadata" 03c_graph_metadata.py \
-    --freebase "$FREEBASE_GLOB" --variant graph_directional_selected/h3_t80 \
-    --seeds seeds --initial-nodes qa_temp/node_data.csv \
-    --output link_prediction_directional --logs logs \
+    --freebase "$FREEBASE_GLOB" --variant output/graph_directional_selected/h3_t80 \
+    --seeds output/seeds --initial-nodes output/qa_temp/node_data.csv \
+    --output output/link_prediction_directional --logs logs \
     --threads "$THREADS" --memory "$MEMORY"
 
 run "04a | Finalize path-verified QA" 04a_finalize_qa.py \
-    --qa qa_temp/cwq_qa_nhop.csv --seeds seeds \
-    --graph link_prediction_directional --output qa_final_directional --logs logs
+    --qa output/qa_temp/cwq_qa_nhop.csv --seeds output/seeds \
+    --graph output/link_prediction_directional --output output/qa_final_directional --logs logs
 
 run "04b | Organize QA and remove train-overlapping test questions" 04b_organize_qa.py \
-    --qa qa_final_directional/cwq_qa_nhop.csv \
-    --output qa_final_clean --logs logs/qa_final_clean
+    --qa output/qa_final_directional/cwq_qa_nhop.csv \
+    --output output/qa_final_clean --logs logs/qa_final_clean
 
 # Stage 03d depends on the finalized, cleaned QA, so it runs last.
 run "03d | Enrich typed CVTs and synchronize Paths-Label" 03d_enrich_cvt.py \
     --freebase "$FREEBASE_GLOB" --manifest logs/02_freebase_manifest.json \
-    --graph link_prediction_directional --qa-dir qa_final_clean --seeds seeds \
-    --output-graph link_prediction_directional_typed_v2 \
-    --output-qa qa_final_typed_v2 --logs logs/cvt_enrichment \
+    --graph output/link_prediction_directional --qa-dir output/qa_final_clean --seeds output/seeds \
+    --output-graph output/link_prediction_directional_typed_v2 \
+    --output-qa output/qa_final_typed_v2 --logs logs/cvt_enrichment \
     --threads "$THREADS" --memory "$MEMORY"
 
 printf '\n========== Reference-run comparison ==========\n'
@@ -149,4 +146,4 @@ Path("logs/reconstruction_reference_check.json").write_text(
     json.dumps({"expected":expected,"observed":{k:actual.get(k) for k in expected},
                 "mismatches":mismatches},indent=2)+"\n")
 PY
-printf '\nReconstruction complete.\nFinal KG: link_prediction_directional_typed_v2/\nFinal QA: qa_final_typed_v2/\nAudit logs: logs/\n'
+printf '\nReconstruction complete.\nFinal KG: output/link_prediction_directional_typed_v2/\nFinal QA: output/qa_final_typed_v2/\nAudit logs: logs/\n'

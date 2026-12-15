@@ -35,12 +35,12 @@ def main():
                          ('dev',[]),('test',[row('q3',standard,'test')])]:
             (d/'source'/f'ComplexWebQuestions_{split}.json').write_text(json.dumps(rr))
         call(d,'01_prepare_qa.py')
-        qa=d/'qa_temp/cwq_qa_nhop.csv';rows=read_csv(qa)
+        qa=d/'output/qa_temp/cwq_qa_nhop.csv';rows=read_csv(qa)
         assert len(rows)==5 and json.loads(rows[0]['Direction'])==['<-','->']
         assert rows[-1]['Answer-Entity']==''
         call(d,'02a_extract_seeds.py','--validate-only')
         # Simulate independently known exports to exercise stage 4 with no SQL dependency.
-        seed=d/'seeds';graph=d/'link_prediction';seed.mkdir();graph.mkdir()
+        seed=d/'output/seeds';graph=d/'output/link_prediction';seed.mkdir();graph.mkdir()
         records=[]
         for r in rows:
             q=parse_query(r['SPARQL'])
@@ -54,12 +54,12 @@ def main():
         (graph/'triplets.txt').write_bytes((seed/'seed_triplets.txt').read_bytes())
         write_csv(graph/'node_data.csv',['MID','Title','Alias'],[{'MID':mid,'Title':title,'Alias':''} for mid,title in [('m.start','Start'),('m.c','Center'),('m.end','End'),('m.extra','Extra')]+extra_titles])
         (graph/'statistics.json').write_text(json.dumps({'qa_sha256':sha(qa),'seed_sha256':sha(seed/'seed_triplets.txt'),'triplets_sha256':sha(graph/'triplets.txt'),'node_data_sha256':sha(graph/'node_data.csv')}))
-        call(d,'04a_finalize_qa.py','--output','qa_final')
-        final=read_csv(d/'qa_final/cwq_qa_nhop.csv'); assert len(final)==5
+        call(d,'04a_finalize_qa.py','--output','output/qa_final')
+        final=read_csv(d/'output/qa_final/cwq_qa_nhop.csv'); assert len(final)==5
         assert all(x['Source']=='Start' for x in final if int(x['Hops'])==2)
         assert [int(x['Path-Count']) for x in final]==[2,3,1,1,2]
-        assert len(read_csv(d/'qa_final/cwq_qa_1hop.csv'))==1
-        assert len(read_csv(d/'qa_final/cwq_qa_5hop.csv'))==1
+        assert len(read_csv(d/'output/qa_final/cwq_qa_1hop.csv'))==1
+        assert len(read_csv(d/'output/qa_final/cwq_qa_5hop.csv'))==1
         assert all('End' in json.loads(x['Answer']) for x in final)
         assert final[-1]['Released-Answer-Entity']==''
         assert 'graph-derived' in (d/'logs/04_answer_provenance.csv').read_text()

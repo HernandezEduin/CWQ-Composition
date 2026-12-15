@@ -2,6 +2,8 @@
 /source/
 /freebase/
 # Generated artifacts, including upstream-derived QA and all audit data
+/output/
+# Legacy root-level output locations (keep ignored for existing checkouts)
 /qa_temp/
 /seeds/
 /seeds_directional/

@@ -25,7 +25,20 @@ Extract the inputs into the repository root:
 
 ```text
 cwq_composition/
+├── code/
+│   ├── cwq_common.py
+│   ├── 01_prepare_qa.py
+│   ├── 02a_extract_seeds.py
+│   ├── 02b_extract_directional_seeds.py
+│   ├── 03a_expand_graph.py
+│   ├── 03b_directional_prune.py
+│   ├── 03c_graph_metadata.py
+│   ├── 03d_enrich_cvt.py
+│   ├── 04a_finalize_qa.py
+│   ├── 04b_organize_qa.py
+│   └── test_*.py
 ├── scripts/
+│   ├── download_data.sh
 │   └── reconstruct.sh
 ├── source/
 │   ├── ComplexWebQuestions_train.json
@@ -34,16 +47,8 @@ cwq_composition/
 ├── freebase/
 │   └── data/
 │       └── *.parquet
-├── cwq_common.py
-├── 01_prepare_qa.py
-├── 02a_extract_seeds.py
-├── 02b_extract_directional_seeds.py
-├── 03a_expand_graph.py
-├── 03b_directional_prune.py
-├── 03c_graph_metadata.py
-├── 03d_enrich_cvt.py
-├── 04a_finalize_qa.py
-├── 04b_organize_qa.py
+├── output/               # Created by reconstruction (ignored)
+├── logs/                 # Created by reconstruction (ignored)
 ├── requirements.txt
 └── README.md
 ```
@@ -78,14 +83,19 @@ absolute paths may change manifest hashes even for identical source content.
 
 ## 2. Quick start
 
-With both datasets already extracted:
+From the repository root, install the dependencies. If the inputs have not yet been downloaded, use the optional downloader:
 
 ```bash
 python -m pip install -r requirements.txt
 
+# Optional: acquire upstream inputs independently.
+# python -m pip install -U huggingface_hub
+# bash ./scripts/download_data.sh
+# CWQ_ZIP=/path/to/ComplexWebQuestions_V1_1.zip bash ./scripts/download_data.sh cwq
+
 # Lightweight local regression tests (no full RDF dump required).
-python test_core.py
-python test_stage3d.py
+python code/test_core.py
+python code/test_stage3d.py
 
 # Run the full selected construction.
 bash ./scripts/reconstruct.sh
@@ -93,9 +103,15 @@ bash ./scripts/reconstruct.sh
 
 The runner does not download anything, install dependencies automatically,
 modify source files, or delete previous results. Run from a fresh checkout
-with empty or absent output directories. Each stage stops on error.
+with empty or absent `output/` and `logs/` directories. Each stage stops on error.
+The Bash entry points resolve the repository root automatically; run individual
+Python commands from that root. All intermediate and final construction artifacts
+are under `output/`; audit logs remain in the top-level `logs/` directory.
 If an execution fails, retain its logs for diagnosis and rerun the failed stage
 manually after moving its partial output aside, or reproduce in a fresh checkout.
+For an existing checkout with older root-level outputs, keep or archive those
+artifacts locally. The runner does not migrate them automatically. Move any
+existing `logs/` directory aside before a full fresh run.
 
 Optional execution settings:
 
@@ -116,15 +132,15 @@ checks rather than assuming byte-identical results.
 
 | Execution order | Script | Output |
 |---|---|---|
-| 1 | `01_prepare_qa.py` | `qa_temp/` |
-| 2 | `02a_extract_seeds.py` | `seeds/` |
-| 3 | `02b_extract_directional_seeds.py` | `seeds_directional/` |
-| 4 | `03a_expand_graph.py` | `expanded/` |
-| 5 | `03b_directional_prune.py` | `graph_directional_selected/h3_t80/` |
-| 6 | `03c_graph_metadata.py` | `link_prediction_directional/` |
-| 7 | `04a_finalize_qa.py` | `qa_final_directional/` |
-| 8 | `04b_organize_qa.py` | `qa_final_clean/` |
-| 9 | `03d_enrich_cvt.py` | `link_prediction_directional_typed_v2/`, `qa_final_typed_v2/` |
+| 1 | `code/01_prepare_qa.py` | `output/qa_temp/` |
+| 2 | `code/02a_extract_seeds.py` | `output/seeds/` |
+| 3 | `code/02b_extract_directional_seeds.py` | `output/seeds_directional/` |
+| 4 | `code/03a_expand_graph.py` | `output/expanded/` |
+| 5 | `code/03b_directional_prune.py` | `output/graph_directional_selected/h3_t80/` |
+| 6 | `code/03c_graph_metadata.py` | `output/link_prediction_directional/` |
+| 7 | `code/04a_finalize_qa.py` | `output/qa_final_directional/` |
+| 8 | `code/04b_organize_qa.py` | `output/qa_final_clean/` |
+| 9 | `code/03d_enrich_cvt.py` | `output/link_prediction_directional_typed_v2/`, `output/qa_final_typed_v2/` |
 
 Stage 03d runs **after** 04b because it synchronizes metadata with cleaned QA.
 The selected graph is the union of the depth-3 frequency-pruned graph
@@ -135,7 +151,7 @@ used in construction.
 ### 3.1. Temporary QA
 
 ```bash
-python -u 01_prepare_qa.py --source source --output qa_temp --logs logs
+python -u code/01_prepare_qa.py --source source --output output/qa_temp --logs logs
 ```
 
 Select the original `composition` category and parse only a supported,
@@ -159,16 +175,16 @@ their label language; entity-only extraction excludes literal answers.
 ### 3.2. Native and directional reference seeds
 
 ```bash
-python -u 02a_extract_seeds.py --qa qa_temp/cwq_qa_nhop.csv \
+python -u code/02a_extract_seeds.py --qa output/qa_temp/cwq_qa_nhop.csv \
     --logs logs --validate-only
 
-python -u 02a_extract_seeds.py --qa qa_temp/cwq_qa_nhop.csv \
-    --freebase "freebase/data/*.parquet" --output seeds --logs logs \
+python -u code/02a_extract_seeds.py --qa output/qa_temp/cwq_qa_nhop.csv \
+    --freebase "freebase/data/*.parquet" --output output/seeds --logs logs \
     --threads 16 --memory 16GB --names
 
-python -u 02b_extract_directional_seeds.py \
-    --qa qa_temp/cwq_qa_nhop.csv --seeds seeds \
-    --output seeds_directional --logs logs
+python -u code/02b_extract_directional_seeds.py \
+    --qa output/qa_temp/cwq_qa_nhop.csv --seeds output/seeds \
+    --output output/seeds_directional --logs logs
 ```
 
 Stage 02a enumerates all complete, query-consistent entity trajectories
@@ -189,15 +205,15 @@ fingerprints.
 ### 3.3. Graph expansion and directional hybrid pruning
 
 ```bash
-python -u 03a_expand_graph.py \
-    --freebase "freebase/data/*.parquet" --qa qa_temp/cwq_qa_nhop.csv \
-    --seeds seeds --output expanded --logs logs --hops 3 \
+python -u code/03a_expand_graph.py \
+    --freebase "freebase/data/*.parquet" --qa output/qa_temp/cwq_qa_nhop.csv \
+    --seeds output/seeds --output output/expanded --logs logs --hops 3 \
     --threads 16 --memory 16GB
 
-python -u 03b_directional_prune.py \
-    --expanded expanded --seeds seeds --directed-seeds seeds_directional \
+python -u code/03b_directional_prune.py \
+    --expanded output/expanded --seeds output/seeds --directed-seeds output/seeds_directional \
     --policy hybrid --depths 3 --thresholds 80 \
-    --output graph_directional_selected --logs logs/directional_selected \
+    --output output/graph_directional_selected --logs logs/directional_selected \
     --threads 16 --memory 16GB --export-all
 ```
 
@@ -226,11 +242,11 @@ depths and thresholds; use separate output directories for ablations.
 ### 3.4. Multilingual canonical metadata
 
 ```bash
-python -u 03c_graph_metadata.py \
+python -u code/03c_graph_metadata.py \
     --freebase "freebase/data/*.parquet" \
-    --variant graph_directional_selected/h3_t80 \
-    --seeds seeds --initial-nodes qa_temp/node_data.csv \
-    --output link_prediction_directional --logs logs \
+    --variant output/graph_directional_selected/h3_t80 \
+    --seeds output/seeds --initial-nodes output/qa_temp/node_data.csv \
+    --output output/link_prediction_directional --logs logs \
     --threads 16 --memory 16GB
 ```
 
@@ -248,14 +264,14 @@ observation control for unnamed entities.
 ### 3.5. QA finalization and organization
 
 ```bash
-python -u 04a_finalize_qa.py \
-    --qa qa_temp/cwq_qa_nhop.csv --seeds seeds \
-    --graph link_prediction_directional \
-    --output qa_final_directional --logs logs
+python -u code/04a_finalize_qa.py \
+    --qa output/qa_temp/cwq_qa_nhop.csv --seeds output/seeds \
+    --graph output/link_prediction_directional \
+    --output output/qa_final_directional --logs logs
 
-python -u 04b_organize_qa.py \
-    --qa qa_final_directional/cwq_qa_nhop.csv \
-    --output qa_final_clean --logs logs/qa_final_clean
+python -u code/04b_organize_qa.py \
+    --qa output/qa_final_directional/cwq_qa_nhop.csv \
+    --output output/qa_final_clean --logs logs/qa_final_clean
 ```
 
 Stage 04a verifies reference paths, native edge orientation, annotated
@@ -276,12 +292,12 @@ are moved to the supplementary table, joined by `Reference-ID`.
 ### 3.6. Type-aware CVT metadata and path labels
 
 ```bash
-python -u 03d_enrich_cvt.py \
+python -u code/03d_enrich_cvt.py \
     --freebase "freebase/data/*.parquet" \
     --manifest logs/02_freebase_manifest.json \
-    --graph link_prediction_directional --qa-dir qa_final_clean --seeds seeds \
-    --output-graph link_prediction_directional_typed_v2 \
-    --output-qa qa_final_typed_v2 --logs logs/cvt_enrichment \
+    --graph output/link_prediction_directional --qa-dir output/qa_final_clean --seeds output/seeds \
+    --output-graph output/link_prediction_directional_typed_v2 \
+    --output-qa output/qa_final_typed_v2 --logs logs/cvt_enrichment \
     --threads 16 --memory 16GB
 ```
 
@@ -309,14 +325,14 @@ subsets.
 The default final directories are:
 
 ```text
-link_prediction_directional_typed_v2/
+output/link_prediction_directional_typed_v2/
 ├── triplets.txt
 ├── node_data.csv
 ├── relation_data.csv
 ├── node_types.csv
 └── statistics.json
 
-qa_final_typed_v2/
+output/qa_final_typed_v2/
 ├── cwq_qa_nhop.csv
 ├── cwq_qa_1hop.csv
 ├── cwq_qa_2hop.csv
@@ -438,7 +454,7 @@ The final KG triplet file SHA-256 in the reference run was
 
 ## 7. Logs and verification
 
-All outputs are local. `logs/` includes the source manifests, excluded queries,
+All outputs are local under `output/`. The top-level `logs/` includes the source manifests, excluded queries,
 answer recovery and provenance, pruning diagnostics, title provenance,
 cross-split duplicates, removed test records, family-size changes, path flags
 and CVT schema-resolution records. Key summaries:
@@ -486,7 +502,7 @@ The code license is separate from upstream data licenses. A license for
 the reconstruction code should be selected and added by its rights holders
 before publishing; this README does not grant a license on their behalf.
 
-Do not commit `source/`, `freebase/`, generated QA/KG, scratch files, or
+Do not commit `source/`, `freebase/`, `output/`, `logs/`, generated QA/KG, scratch files, or
 detailed audit logs to the public code repository. Some logs contain
 original questions, SPARQL, answer annotations and generated paths.
 The included `.gitignore` covers the default pipeline locations, but review

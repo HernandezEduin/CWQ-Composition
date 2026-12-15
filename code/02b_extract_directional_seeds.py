@@ -11,9 +11,9 @@ def write_tsv(path, fields, rows):
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--qa',type=Path,default=Path('qa_temp/cwq_qa_nhop.csv'))
-    ap.add_argument('--seeds',type=Path,default=Path('seeds'))
-    ap.add_argument('--output',type=Path,default=Path('seeds_directional'))
+    ap.add_argument('--qa',type=Path,default=Path('output/qa_temp/cwq_qa_nhop.csv'))
+    ap.add_argument('--seeds',type=Path,default=Path('output/seeds'))
+    ap.add_argument('--output',type=Path,default=Path('output/seeds_directional'))
     ap.add_argument('--logs',type=Path,default=Path('logs'))
     a=ap.parse_args()
     log=logger('02b_directional_seeds',a.logs)

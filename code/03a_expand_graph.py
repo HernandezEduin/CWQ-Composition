@@ -6,9 +6,9 @@ from cwq_common import *
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--freebase',required=True)
-    p.add_argument('--qa',type=Path,default=Path('qa_temp/cwq_qa_nhop.csv'))
-    p.add_argument('--seeds',type=Path,default=Path('seeds'))
-    p.add_argument('--output',type=Path,default=Path('expanded'))
+    p.add_argument('--qa',type=Path,default=Path('output/qa_temp/cwq_qa_nhop.csv'))
+    p.add_argument('--seeds',type=Path,default=Path('output/seeds'))
+    p.add_argument('--output',type=Path,default=Path('output/expanded'))
     p.add_argument('--logs',type=Path,default=Path('logs'))
     p.add_argument('--hops',type=int,default=3)
     p.add_argument('--threads',type=int,default=8)
