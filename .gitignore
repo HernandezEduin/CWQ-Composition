@@ -1,0 +1,24 @@
+# Input datasets (download independently)
+/source/
+/freebase/
+# Generated artifacts, including upstream-derived QA and all audit data
+/qa_temp/
+/seeds/
+/seeds_directional/
+/expanded/
+/graph_*/
+/link_prediction*/
+/qa/
+/qa_final*/
+/logs/
+/scratch/
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.zip
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
