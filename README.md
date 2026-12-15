@@ -6,7 +6,7 @@ This is a **code-only repository**. The original data and reconstructed artifact
 
 ## Quick start
 
-Requires Linux or a Bash-compatible environment, Python 3.10+, and `curl` for direct CWQ downloads. Allow substantial disk space beyond the approximately 32.5 GB Freebase input. No GPU is required.
+Requires Linux or a Bash-compatible environment, Python 3.10+, and `curl` for downloading the CWQ ZIP. Allow substantial disk space beyond the approximately 32.5 GB Freebase input. No GPU is required.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -14,10 +14,10 @@ bash ./scripts/download_data.sh
 bash ./scripts/reconstruct.sh
 ```
 
-If the inputs are already downloaded, skip the download step. Place the original CWQ v1.1 JSON files in `source/` and Freebase Parquet shards in `freebase/data/`. If the original CWQ download links fail:
+If the inputs are already downloaded, skip the download step. Place the original CWQ v1.1 JSON files in `source/` and Freebase Parquet shards in `freebase/data/`. The downloader uses the original CWQ v1.1 Dropbox ZIP and extracts only the three question files. If you already have the ZIP, use:
 
 ```bash
-CWQ_ZIP=/path/to/ComplexWebQuestions_V1_1.zip bash ./scripts/download_data.sh cwq
+CWQ_ZIP=/path/to/CWQ_V1_1.zip bash ./scripts/download_data.sh cwq
 ```
 
 The runner uses 16 threads, a 16 GB DuckDB memory limit, expansion depth 3 and frequency threshold 80 by default. It refuses to overwrite nonempty `output/` or `logs/` directories. See the [setup guide](docs/setup.md) for additional options and regression tests.

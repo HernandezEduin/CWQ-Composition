@@ -72,7 +72,7 @@ absolute paths may change manifest hashes even for identical source content.
 
 ## Download inputs
 
-The downloader uses the `hf` command provided by `huggingface_hub` (installed by `requirements.txt`). Install `curl` using your system package manager if downloading the CWQ JSON files directly.
+The downloader uses the `hf` command provided by `huggingface_hub` (installed by `requirements.txt`). Install `curl` using your system package manager if downloading the CWQ ZIP.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -83,13 +83,13 @@ bash ./scripts/download_data.sh cwq      # CWQ only
 
 Freebase defaults to revision `937e218564dd99d0d0b9d35ef2229261eed2e6a1` of `CleverThis/freebase`; override with `HF_REVISION` if needed. The downloader checks the expected 964 shards and their Parquet headers/footers. The revision has not been independently proven byte-identical to the reference-run snapshot.
 
-CWQ acquisition checks the original split counts (27,734 train, 3,480 dev, 3,475 test), question IDs and expected fields. It preserves existing valid files. The original Dropbox links may be unavailable; use a locally downloaded original v1.1 ZIP in that case:
+CWQ acquisition checks the original split counts (27,734 train, 3,480 dev, 3,475 test), question IDs and expected fields. It preserves existing valid files. The downloader fetches the [original CWQ v1.1 Dropbox ZIP](https://www.dropbox.com/scl/fo/nqujvpg2gc4y0ozkw3wgr/AOzjVEsdUhv2Fx2pamfJlSw?rlkey=746t7xehfqxf1zr867nxiq8aq&dl=1) once, only when a split is missing. It extracts only the three required question JSON files, including files in nested directories or a recognized nested v1.1 ZIP. No other archive members are installed. The temporary download is removed after extraction; an existing local `CWQ_V1_1.zip` in the repository root is reused and preserved. You can also specify a local archive explicitly:
 
 ```bash
-CWQ_ZIP=/path/to/ComplexWebQuestions_V1_1.zip bash ./scripts/download_data.sh cwq
+CWQ_ZIP=/path/to/CWQ_V1_1.zip bash ./scripts/download_data.sh cwq
 ```
 
-Only the question JSON files are needed, not web snippets. Optional `CWQ_TRAIN_URL`, `CWQ_DEV_URL`, and `CWQ_TEST_URL` override the upstream download URLs.
+Only the question JSON files are needed, not web snippets. Optional `CWQ_URL` overrides the ZIP download URL. `CWQ_ZIP` takes precedence over automatic downloading. The previous individual split URLs are no longer used.
 
 ## Running the pipeline
 
@@ -100,7 +100,7 @@ python -m pip install -r requirements.txt
 
 # Optional: acquire upstream inputs independently.
 # bash ./scripts/download_data.sh
-# CWQ_ZIP=/path/to/ComplexWebQuestions_V1_1.zip bash ./scripts/download_data.sh cwq
+# CWQ_ZIP=/path/to/CWQ_V1_1.zip bash ./scripts/download_data.sh cwq
 
 # Lightweight local regression tests (no full RDF dump required).
 python code/test_core.py

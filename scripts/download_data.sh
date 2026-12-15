@@ -11,16 +11,14 @@ case "$MODE" in
     all|freebase|cwq) ;;
     -h|--help)
         echo "Usage: bash scripts/download_data.sh [all|freebase|cwq]"
-        echo "Optional: PYTHON, HF_REVISION, CWQ_ZIP, CWQ_TRAIN_URL, CWQ_DEV_URL, CWQ_TEST_URL"
+        echo "Optional: PYTHON, HF_REVISION, CWQ_ZIP, CWQ_URL"
         exit 0 ;;
     *) echo "Usage: $0 [all|freebase|cwq]" >&2; exit 2 ;;
 esac
 
 download_cwq() {
     mkdir -p source
-    export CWQ_TRAIN_URL="${CWQ_TRAIN_URL:-https://www.dropbox.com/sh/7pkwkrfnwqhsnpo/AAAIHeWX0cPpbpwK6w06BCxva/ComplexWebQuestions_train.json?dl=1}"
-    export CWQ_DEV_URL="${CWQ_DEV_URL:-https://www.dropbox.com/sh/7pkwkrfnwqhsnpo/AADH8beLbOUWxwvY_K38E3ADa/ComplexWebQuestions_dev.json?dl=1}"
-    export CWQ_TEST_URL="${CWQ_TEST_URL:-https://www.dropbox.com/sh/7pkwkrfnwqhsnpo/AABr4ysSy_Tg8Wfxww4i_UWda/ComplexWebQuestions_test.json?dl=1}"
+    export CWQ_URL="${CWQ_URL:-https://www.dropbox.com/scl/fo/nqujvpg2gc4y0ozkw3wgr/AOzjVEsdUhv2Fx2pamfJlSw?rlkey=746t7xehfqxf1zr867nxiq8aq&dl=1}"
     "$PYTHON" - "${CWQ_ZIP:-}" <<'PY'
 import hashlib
 import json
@@ -36,7 +34,10 @@ source = Path("source")
 expected = {"train": 27734, "dev": 3480, "test": 3475}
 required = {"ID", "question", "machine_question", "sparql",
             "compositionality_type", "webqsp_ID", "webqsp_question"}
-archive = Path(sys.argv[1]) if sys.argv[1] else None
+archive = Path(sys.argv[1]).expanduser() if sys.argv[1] else None
+# Reuse the archive created by the documented manual curl command, if present.
+if archive is None and Path("CWQ_V1_1.zip").is_file():
+    archive = Path("CWQ_V1_1.zip")
 
 def validate(path, split):
     with path.open(encoding="utf-8-sig") as f:
@@ -75,44 +76,71 @@ try:
             print(f"Keeping existing file: {matches[0]}", flush=True)
         else:
             missing.append(split)
-    # Invalid or partial downloads never become source JSON files.
-    with tempfile.TemporaryDirectory(prefix=".cwq-download-", dir=source) as tmp:
-        staged = {}
-        for split in missing:
-            target = candidates(split)[0]
-            part = Path(tmp) / target.name
-            if archive is not None:
-                with zipfile.ZipFile(archive) as z:
-                    names = {p.name for p in candidates(split)}
-                    matches = [m for m in z.infolist() if not m.is_dir()
-                               and PurePosixPath(m.filename).name in names]
+    # Download once, only if at least one split is missing. Extract by basename
+    # into a staging directory rather than trusting paths inside the archive.
+    if missing:
+        with tempfile.TemporaryDirectory(prefix=".cwq-download-", dir=source) as tmp:
+            tmp = Path(tmp)
+            if archive is None:
+                archive = tmp / "CWQ_V1_1.zip"
+                print("Downloading original CWQ v1.1 ZIP...", flush=True)
+                subprocess.run(["curl", "--fail", "--location", "--retry", "3",
+                                "--connect-timeout", "30", "--output", str(archive),
+                                os.environ["CWQ_URL"]], check=True)
+            else:
+                print(f"Using local CWQ archive: {archive}", flush=True)
+
+            def members_for(z, split):
+                names = {p.name for p in candidates(split)}
+                return [m for m in z.infolist() if not m.is_dir()
+                        and PurePosixPath(m.filename).name in names]
+
+            def extract_splits(z, staged):
+                for split in missing:
+                    matches = members_for(z, split)
                     if len(matches) != 1:
                         raise ValueError(f"{archive}: expected one {split} JSON, found {len(matches)}")
-                    # Read only the expected member, without extracting archive paths.
+                    target = candidates(split)[0]
+                    part = tmp / target.name
                     with z.open(matches[0]) as src, part.open("wb") as out:
                         shutil.copyfileobj(src, out)
-            else:
-                url = os.environ[f"CWQ_{split.upper()}_URL"]
-                print(f"Downloading original CWQ {split}...", flush=True)
-                subprocess.run(["curl", "--fail", "--location", "--retry", "3",
-                                "--connect-timeout", "30", "--output", str(part), url],
-                               check=True)
-            validate(part, split)
-            staged[split] = (part, target)
-        for split, (part, target) in staged.items():
-            if any(p.exists() for p in candidates(split)):
-                raise ValueError(f"Input appeared during download: {target}")
-            os.link(part, target)  # exclusive creation, no overwrite
+                    validate(part, split)
+                    staged[split] = (part, target)
+
+            staged = {}
+            with zipfile.ZipFile(archive) as z:
+                # Dropbox folder archives may wrap the release in a nested ZIP.
+                # Prefer direct JSON members, including files in subdirectories.
+                if any(members_for(z, split) for split in expected):
+                    extract_splits(z, staged)
+                else:
+                    nested = [m for m in z.infolist() if not m.is_dir()
+                              and PurePosixPath(m.filename).name.lower().replace("_", "").replace("-", "")
+                              in {"cwqv11.zip", "cwqv1.1.zip", "complexwebquestionsv11.zip",
+                                  "complexwebquestionsv1.1.zip", "complexwebquestionv11.zip",
+                                  "complexwebquestionv1.1.zip"}]
+                    if len(nested) != 1:
+                        raise ValueError(f"{archive}: no CWQ JSON members and expected one named CWQ v1.1 ZIP, found {len(nested)}")
+                    inner = tmp / "nested-release.zip"
+                    with z.open(nested[0]) as src, inner.open("wb") as out:
+                        shutil.copyfileobj(src, out)
+                    with zipfile.ZipFile(inner) as inner_zip:
+                        extract_splits(inner_zip, staged)
+            # Publish only after all missing splits have passed validation.
+            for split, (part, target) in staged.items():
+                if any(p.exists() or p.is_symlink() for p in candidates(split)):
+                    raise ValueError(f"Input appeared during download: {target}")
+                os.link(part, target)  # exclusive creation, no overwrite
     print("CWQ input ready: source/ (34,689 original questions).")
 except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
     raise SystemExit(f"CWQ acquisition failed: {exc}\n"
-                     "If Dropbox is unavailable, use CWQ_ZIP=/path/to/original-v1.1.zip")
+                     "If Dropbox is unavailable, use CWQ_ZIP=/path/to/CWQ_V1_1.zip or override CWQ_URL")
 PY
 }
 
 download_freebase() {
     if ! command -v hf >/dev/null 2>&1; then
-        echo 'Install the HF CLI: python -m pip install -U huggingface_hub' >&2
+        echo 'Install requirements: python -m pip install -r requirements.txt' >&2
         return 1
     fi
     mkdir -p freebase
