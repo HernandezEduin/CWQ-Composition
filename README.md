@@ -2,6 +2,8 @@
 
 A reproducible reconstruction of [ComplexWebQuestions v1.1](https://www.tau-nlp.sites.tau.ac.il/compwebq) for multi-hop knowledge graph navigation, using the [Freebase Parquet snapshot](https://huggingface.co/datasets/CleverThis/freebase). CWQ-Composition reconstructs entity-valued reference paths, builds a directional-hybrid KG, and provides multilingual entity titles and type-aware CVT labels.
 
+CWQ-Composition is a navigation-ready benchmark developed in the context of the [THESEUS framework](https://github.com/HalcyonSolutions/THESEUS), supporting evaluation of both answer correctness and path fidelity.
+
 This is a **code-only repository**. The original data and reconstructed artifacts are obtained or generated locally.
 
 ## Quick start
@@ -63,4 +65,17 @@ The KG is benchmark-conditioned using released queries from all splits. Test ans
 
 Freebase is distributed under [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/). CWQ's original notice does not unambiguously license redistribution of its question data; seek clarification before publishing derived QA. The reconstruction code and its original documentation are licensed under the [MIT License](LICENSE), which does not extend to upstream data or grant redistribution rights to derived datasets. See [licensing and attribution](docs/licensing.md).
 
-Please cite Alon Talmor and Jonathan Berant (2018), [The Web as a Knowledge-base for Answering Complex Questions](https://aclanthology.org/N18-1059/), and attribute Freebase and CleverThis when using this reconstruction.
+## Citation
+
+If you use CWQ-Composition, its reconstruction pipeline, or the reconstructed benchmark in your research, please cite our work, [*Theseus in the Graph: Towards Traceable Multi-Hop Graph Navigation*](https://arxiv.org/abs/2609.14528):
+
+```bibtex
+@article{hernandez2026theseus,
+  author  = {Hernandez, Eduin E. and Garcia, Luis F. and Askar, Nurassyl and Diaz, Sergio A. and Rini, Stefano},
+  title   = {Theseus in the Graph: Towards Traceable Multi-Hop Graph Navigation},
+  journal = {arXiv preprint arXiv:2609.14528},
+  year    = {2026}
+}
+```
+
+Please also cite Alon Talmor and Jonathan Berant (2018), [The Web as a Knowledge-base for Answering Complex Questions](https://aclanthology.org/N18-1059/), and attribute Freebase and CleverThis. See the [THESEUS project](https://github.com/HalcyonSolutions/THESEUS) for related navigation-ready benchmarks and evaluation resources.
