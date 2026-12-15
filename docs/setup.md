@@ -36,7 +36,8 @@ cwq_composition/
 ├── source/
 │   ├── ComplexWebQuestions_train.json
 │   ├── ComplexWebQuestions_dev.json
-│   └── ComplexWebQuestions_test.json
+│   ├── ComplexWebQuestions_test.json
+│   └── README.txt
 ├── freebase/
 │   └── data/
 │       └── *.parquet
@@ -87,13 +88,13 @@ bash ./scripts/download_data.sh cwq      # CWQ only
 
 Freebase defaults to revision `937e218564dd99d0d0b9d35ef2229261eed2e6a1` of `CleverThis/freebase`; override with `HF_REVISION` if needed. The downloader checks the expected 964 shards and their Parquet headers/footers. The revision has not been independently proven byte-identical to the reference-run snapshot.
 
-CWQ acquisition checks the original split counts (27,639 train, 3,519 dev, 3,531 test), question IDs and expected fields. It preserves existing valid files. The downloader fetches the [original CWQ v1.1 Dropbox ZIP](https://www.dropbox.com/scl/fo/nqujvpg2gc4y0ozkw3wgr/AOzjVEsdUhv2Fx2pamfJlSw?rlkey=746t7xehfqxf1zr867nxiq8aq&dl=1) once, only when a split is missing. It extracts only the three required question JSON files, including files in nested directories or a recognized nested v1.1 ZIP. No other archive members are installed. The downloaded archive is retained at `source/CWQ_V1_1.zip` so extraction can be retried without another download. Existing archives at the repository root or under `source/` are reused and preserved. The script reports actual counts on mismatch and warns if a split's SHA-256 differs from the recorded reference fingerprint. You can also specify a local archive explicitly:
+CWQ acquisition checks the original split counts (27,639 train, 3,519 dev, 3,531 test), question IDs and expected fields. It preserves existing valid files. The downloader fetches the [original CWQ v1.1 Dropbox ZIP](https://www.dropbox.com/scl/fo/nqujvpg2gc4y0ozkw3wgr/AOzjVEsdUhv2Fx2pamfJlSw?rlkey=746t7xehfqxf1zr867nxiq8aq&dl=1) once, only when a split or the upstream README is missing. It extracts the three required question JSON files and the original `README.txt`, including files in nested directories or a recognized nested v1.1 ZIP. The README is copied byte-for-byte into `source/README.txt` and existing files are preserved. No other archive members are installed. The downloaded archive is retained at `source/CWQ_V1_1.zip` so extraction can be retried without another download. Existing archives at the repository root or under `source/` are reused and preserved. The script reports actual counts on mismatch and warns if a split's SHA-256 differs from the recorded reference fingerprint. You can also specify a local archive explicitly:
 
 ```bash
 CWQ_ZIP=/path/to/CWQ_V1_1.zip bash ./scripts/download_data.sh cwq
 ```
 
-Only the question JSON files are needed, not web snippets. Optional `CWQ_URL` overrides the ZIP download URL. `CWQ_ZIP` takes precedence over automatic downloading. The previous individual split URLs are no longer used.
+Only the question JSON files are needed for reconstruction; the original README is retained for provenance and attribution. Web snippets are not extracted. Optional `CWQ_URL` overrides the ZIP download URL. `CWQ_ZIP` takes precedence over automatic downloading. The previous individual split URLs are no longer used.
 
 The Bash entry points orchestrate commands; Python implementation lives in `code/` (`download_cwq.py`, `validate_freebase.py`, `preflight.py`, and `compare_reference.py`).
 
@@ -111,6 +112,7 @@ python -m pip install -r requirements.txt
 # Lightweight local regression tests (no full RDF dump required).
 python code/test_core.py
 python code/test_stage3d.py
+python code/test_download_cwq.py
 
 # Run the full selected construction.
 bash ./scripts/reconstruct.sh

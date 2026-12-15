@@ -9,10 +9,17 @@ med={'people.marriage','government.government_position_held'}
 types={'m.c':{'people.marriage','common.topic'},'m.named':{'people.marriage'},'m.multi':med,'m.a':{'people.person'}}
 new,ts,changes,cvts,status=m.enrich(nodes,types,med)
 titles={r['MID']:r['Title'] for r in new}
-assert titles['m.c']=='CVT (Marriage) - m.c'
-assert titles['m.multi']=='CVT (Government Position Held; Marriage) - m.multi'
+assert titles['m.c']=='CVT (Marriage)'
+assert titles['m.multi']=='CVT (Government Position Held; Marriage)'
 assert titles['g.u']=='g.u' and titles['m.named']=='Existing name'
 assert len(changes)==2 and cvts=={'m.c','m.named','m.multi'}
+# Distinct unnamed mediator nodes can intentionally share display titles.
+shared_nodes={**nodes,'m.c2':{'MID':'m.c2','Title':'m.c2','Alias':''}}
+shared_types={**types,'m.c2':{'people.marriage'}}
+shared_rows,_,_,shared_cvts,_=m.enrich(shared_nodes,shared_types,med)
+shared_titles={r['MID']:r['Title'] for r in shared_rows}
+assert shared_titles['m.c']==shared_titles['m.c2']=='CVT (Marriage)'
+assert {'m.c','m.c2'} <= shared_cvts and len(shared_rows)==len(shared_nodes)
 assert next(x for x in ts if x['MID']=='g.u')['Type-Status']=='no-type-record'
 path=[['m.c','r.spouse','m.a'],['m.c','r.spouse','m.b']]
 r={'Reference-ID':'q1','Source-Entity':'m.a','Source':'Alice','Answer-Entity':'["m.b"]','Answer':'["Bob"]','Paths':m.js([path]),'Direction':'["<-","->"]','Rel-Key':'["r.spouse","r.spouse"]','Hops':'2','Path-Count':'1','Answer-Count':'1'}

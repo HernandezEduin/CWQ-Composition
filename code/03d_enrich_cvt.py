@@ -41,7 +41,7 @@ def enrich(nodes,types,mediators):
             cvts.add(mid)
             if unnamed:
                 labels=list(dict.fromkeys(label_type(t) for t in mt))
-                new=f'CVT ({"; ".join(labels)}) - {mid}'
+                new=f'CVT ({"; ".join(labels)})'
         status='mediator-type-member' if mt else ('no-mediator-type-match' if ts else 'no-type-record')
         counts[status]+=1
         if new!=old: changes.append(dict(MID=mid,Previous=old,Title=new,**{'CVT-Types':js(mt)}))

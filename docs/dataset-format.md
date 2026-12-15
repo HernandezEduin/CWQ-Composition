@@ -28,7 +28,9 @@ The KG and QA are separate. `triplets.txt` is headerless, tab-separated
 native `(head, relation, tail)` triples. `node_data.csv` has `MID,Title,Alias`;
 `relation_data.csv` has `RID,Title`. `node_types.csv` records `MID,Is-CVT,
 Type-Status,Types,CVT-Types`. Type lists and QA list-valued cells are JSON;
-aliases in the node table use `|`.
+aliases in the node table use `|`. Generated CVT titles are type-only display
+labels (e.g., `CVT (Performance)`) and need not be unique. Native MIDs remain
+the authoritative entity identifiers.
 
 ### Primary QA schema
 

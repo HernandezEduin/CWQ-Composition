@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download and extract original CWQ v1.1 question files safely."""
+"""Download and extract original CWQ v1.1 questions and README safely."""
 import hashlib
 import json
 import os
@@ -78,9 +78,15 @@ def main():
                 print(f"Keeping existing file: {matches[0]}", flush=True)
             else:
                 missing.append(split)
-        # Download once, only if at least one split is missing. Extract by basename
-        # into a staging directory rather than trusting paths inside the archive.
-        if missing:
+        readme = source / "README.txt"
+        readme_missing = not readme.is_file()
+        if readme_missing and (readme.exists() or readme.is_symlink()):
+            raise ValueError(f"Invalid README destination: {readme}")
+        if not readme_missing:
+            print(f"Keeping existing file: {readme}", flush=True)
+        # Download once, only if a split or the upstream README is missing.
+        # Extract by basename rather than trusting paths inside the archive.
+        if missing or readme_missing:
             with tempfile.TemporaryDirectory(prefix=".cwq-download-", dir=source) as tmp:
                 tmp = Path(tmp)
                 if archive is None:
@@ -114,12 +120,33 @@ def main():
                         validate(part, split)
                         staged[split] = (part, target)
 
+                def readme_members(z):
+                    return [m for m in z.infolist() if not m.is_dir()
+                            and PurePosixPath(m.filename).name.casefold() == "readme.txt"]
+
+                def extract_readme(z, staged, fallback=None):
+                    if not readme_missing:
+                        return
+                    matches = readme_members(z)
+                    if not matches and fallback is not None:
+                        z = fallback
+                        matches = readme_members(z)
+                    if len(matches) != 1:
+                        raise ValueError(f"{archive}: expected one README.txt, found {len(matches)}")
+                    part = tmp / readme.name
+                    with z.open(matches[0]) as src, part.open("wb") as out:
+                        shutil.copyfileobj(src, out)
+                    if part.stat().st_size == 0:
+                        raise ValueError(f"{archive}: empty README.txt")
+                    staged["readme"] = (part, readme)
+
                 staged = {}
                 with zipfile.ZipFile(archive) as z:
                     # Dropbox folder archives may wrap the release in a nested ZIP.
                     # Prefer direct JSON members, including files in subdirectories.
                     if any(members_for(z, split) for split in expected):
                         extract_splits(z, staged)
+                        extract_readme(z, staged)
                     else:
                         nested = [m for m in z.infolist() if not m.is_dir()
                                   and PurePosixPath(m.filename).name.lower().replace("_", "").replace("-", "")
@@ -133,12 +160,15 @@ def main():
                             shutil.copyfileobj(src, out)
                         with zipfile.ZipFile(inner) as inner_zip:
                             extract_splits(inner_zip, staged)
-                # Publish only after all missing splits have passed validation.
-                for split, (part, target) in staged.items():
-                    if any(p.exists() or p.is_symlink() for p in candidates(split)):
+                            extract_readme(inner_zip, staged, fallback=z)
+                # Publish only after all missing members have been staged and validated.
+                for key, (part, target) in staged.items():
+                    destinations = [readme] if key == "readme" else candidates(key)
+                    if any(p.exists() or p.is_symlink() for p in destinations):
                         raise ValueError(f"Input appeared during download: {target}")
                     os.link(part, target)  # exclusive creation, no overwrite
-        print("CWQ input ready: source/ (34,689 original questions).")
+                    print(f"Extracted: {target}", flush=True)
+        print("CWQ input ready: source/ (34,689 original questions and README.txt).")
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
         raise SystemExit(f"CWQ acquisition failed: {exc}\n"
                          "If Dropbox is unavailable, use CWQ_ZIP=/path/to/CWQ_V1_1.zip or override CWQ_URL")

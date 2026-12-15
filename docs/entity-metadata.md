@@ -45,8 +45,10 @@ The corrected extractor resolves type MIDs and schema IDs through
 Zero resolved CVT matches cause an error rather than a silent no-op.
 
 Unnamed confirmed CVTs receive labels of the form
-`CVT (Government Position Held) - <MID>`; multiple confirmed mediator types
-are listed deterministically. Existing official names remain unchanged;
+`CVT (Government Position Held)`; multiple confirmed mediator types
+are listed deterministically (e.g., `CVT (Government Position Held; Marriage)`).
+Generated titles do not contain MIDs and may be shared by multiple entities;
+the separate `MID` column remains the unique identity. Existing official names remain unchanged;
 unresolved unnamed entities retain their MID. Types are taken from the
 schema, not synthesized from neighboring facts. The native IDs, graph
 topology, split assignments and reference trajectories do not change.
