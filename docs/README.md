@@ -10,7 +10,7 @@
 | [Seed extraction](seed-extraction.md) | Reference paths and observed directional contexts |
 | [Graph construction](graph-construction.md) | Bidirectional expansion, frequency pruning and directional protection |
 | [Entity metadata](entity-metadata.md) | Multilingual names, mediator schema resolution, CVT titles and path labels |
-| [QA finalization](qa-finalization.md) | Evidence checks, split deduplication and supplementary annotations |
+| [QA verification](qa-verification.md) | Evidence checks, split deduplication and supplementary annotations |
 | [Dataset format](dataset-format.md) | Final files and KG/QA schemas |
 | [Reference statistics](statistics.md) | Reference counts, hop distribution and KG fingerprint |
 | [Evaluation scope](evaluation.md) | Navigation semantics and limitations |

@@ -50,13 +50,12 @@ def main():
                 aliases[m].update(y.strip() for y in x.get('aliases',[]) if isinstance(y,str) and y.strip())
             hint=rog.get(qid,[])
             if isinstance(hint,list) and len(hint)==1: add_name(mid,hint[0])
-            rows.append({'Question-Number':len(rows)+1,'Question':r['question'],'Question-Paraphrased':js([r['question']]),'Question-Machine':r.get('machine_question',''),
-              'Question-Family-ID':r['webqsp_ID'],'Question-Family-Size':0,'Source':mid,'Source-Entity':mid,
+            rows.append({'Question-Number':len(rows)+1,'Question':r['question'],'Question-Machine':r.get('machine_question',''),
+              'Source':mid,'Source-Entity':mid,
               'Answer':js(list(answers.values())) if split!='test' else '', 'Answer-Entity':js(list(answers)) if split!='test' else '',
               'SPARQL':r['sparql'],'Direction':js(directions(q)),'Rel-Key':js(q['rels']),'Hops':q['hops'],'SplitLabel':split,'Reference-ID':qid,
-              'Answer-Annotations':js(ans) if split!='test' else '', 'WebQSP-Question':r.get('webqsp_question',''),'Composition-Answer':r.get('composition_answer',''),'Composition-Type':'composition'})
+              'Answer-Annotations':js(ans) if split!='test' else '', 'WebQSP-ID':r.get('webqsp_ID',''),'Composition-Answer':r.get('composition_answer',''),'Composition-Type':r['compositionality_type']})
     if not rows:raise ValueError('no eligible QA')
-    families=collections.Counter(r['Question-Family-ID'] for r in rows);fs=collections.defaultdict(set)
     mids={r['Source-Entity'] for r in rows}|{m for r in rows if r['Answer-Entity'] for m in json.loads(r['Answer-Entity'])}
     titles={m:sorted(names[m],key=lambda x:(-names[m][x],x.casefold(),x))[0] if names[m] else m for m in mids}
     node_rows=[]; pipe=[]
@@ -65,9 +64,7 @@ def main():
         pipe.extend({'MID':m,'Alias':x} for x in aa if '|' in x)
         node_rows.append({'MID':m,'Title':titles[m],'Alias':'|'.join(x for x in aa if '|' not in x)})
     for r in rows:
-        r['Question-Family-Size']=families[r['Question-Family-ID']];fs[r['Question-Family-ID']].add(r['SplitLabel'])
         r['Source']=titles[r['Source-Entity']]
-    if any(len(x)>1 for x in fs.values()):raise ValueError('cross-split family overlap')
     write_csv(out/'cwq_qa_nhop.csv',list(rows[0]),rows)
     write_csv(out/'node_data.csv',['MID','Title','Alias'],node_rows)
     write_csv(a.logs/'01_exclusions.csv',['Reference-ID','SplitLabel','Reason','SPARQL'],exclusions)

@@ -157,7 +157,7 @@ def extract_types(a,nodes,meta):
 def synchronize(rows,titles,rel_titles,edges,cvts):
     updated=[]; changes=[]; roles=collections.Counter(); distinct_roles=collections.defaultdict(set)
     for orig in rows:
-        r=orig.copy(); rid=r['Reference-ID']; topic=r['Source-Entity']; ans=json.loads(r['Answer-Entity']); paths=json.loads(r['Path']); dirs=json.loads(r['Direction']); rels=json.loads(r['Rel-Key']); n=int(r['Hops'])
+        r=orig.copy(); rid=r['Reference-ID']; topic=r['Source-Entity']; ans=json.loads(r['Answer-Entity']); paths=json.loads(r['Paths']); dirs=json.loads(r['Direction']); rels=json.loads(r['Rel-Key']); n=int(r['Hops'])
         if not paths or not ans or len(paths)!=int(r['Path-Count']) or len(ans)!=int(r['Answer-Count']) or len(dirs)!=n or len(rels)!=n: raise ValueError(f'Invalid QA counts: {rid}')
         r['Source']=titles[topic]; r['Answer']=js([titles[x] for x in ans]); labeled=[]; endpoints=set(); has_mid=False
         if topic in cvts: roles['topic_questions']+=1; distinct_roles['topic'].add(topic)
@@ -213,23 +213,22 @@ def main():
     titles={r['MID']:r['Title'] for r in new_nodes};rel_titles={r['RID']:r['Title'] for r in rr}
     qf,qa=read(a.qa_dir/'cwq_qa_nhop.csv'); sf,supp=read(a.qa_dir/'cwq_qa_supplementary.csv')
     idx=index(qa,'Reference-ID');si=index(supp,'Reference-ID')
-    if set(idx)!=set(si) or 'Question-Paraphrased' in qf or 'Path-Label' not in sf or 'Paths-Label' in qf: raise ValueError('Expected Stage 04b v2 primary and supplementary schema')
+    if set(idx)!=set(si) or 'Paths' not in qf or 'Paths-Label' not in sf or 'Paths-Label' in qf or 'WebQSP-ID' not in sf or {'Question-Family-ID','Question-Family-Size','Question-Paraphrased','WebQSP-Question','Path','Path-Label'} & (set(qf)|set(sf)): raise ValueError('Expected current Stage 04b primary and supplementary schema')
     train={r['Question'] for r in qa if r['SplitLabel']=='train'}
-    if any(r['SplitLabel']=='test' and r['Question'] in train for r in qa): raise ValueError('Train/test duplicate present; run 04b v2 first')
+    if any(r['SplitLabel']=='test' and r['Question'] in train for r in qa): raise ValueError('Train/test duplicate present; run 04b first')
     updated,qchanges,roles,distinct=synchronize(qa,titles,rel_titles,edges,cvts)
     # Preserve immutable IDs and original field serialization except the two display labels.
     for orig,new in zip(qa,updated):
         if any(orig[k]!=new[k] for k in qf if k not in ('Source','Answer')): raise ValueError('Unexpected QA mutation')
-    fields=qf.copy();fields.insert(fields.index('Path')+1,'Paths-Label')
-    # Move Path-Label to the primary table, regenerated from canonical titles.
+    fields=qf.copy();fields.insert(fields.index('Paths')+1,'Paths-Label')
+    # Move Paths-Label to the primary table, regenerated from canonical titles.
     # Original Stage 04b files remain untouched; preserve old label values in audit.
-    sf=[k for k in sf if k!='Path-Label']
-    write(a.logs/'03d_previous_path_labels.csv',['Reference-ID','Path-Label'],({'Reference-ID':r['Reference-ID'],'Path-Label':r['Path-Label']} for r in supp))
+    sf=[k for k in sf if k!='Paths-Label']
+    write(a.logs/'03d_previous_path_labels.csv',['Reference-ID','Paths-Label'],({'Reference-ID':r['Reference-ID'],'Paths-Label':r['Paths-Label']} for r in supp))
     write(a.output_qa/'cwq_qa_supplementary.csv',sf,({k:r[k] for k in sf} for r in supp))
     write(a.output_qa/'cwq_qa_nhop.csv',fields,updated)
     for n in sorted({int(r['Hops']) for r in updated}): write(a.output_qa/f'cwq_qa_{n}hop.csv',fields,(r for r in updated if int(r['Hops'])==n))
     for tag in ('sa','ma'): write(a.output_qa/f'cwq_qa_{tag}_nhop.csv',fields,(r for r in updated if (int(r['Answer-Count'])==1)==(tag=='sa')))
-    shutil.copyfile(a.qa_dir/'cwq_question_families.csv',a.output_qa/'cwq_question_families.csv')
     write(a.output_graph/'node_data.csv',nf,new_nodes)
     write(a.output_graph/'node_types.csv',['MID','Is-CVT','Type-Status','Types','CVT-Types'],type_rows)
     for name in ('triplets.txt','relation_data.csv'): shutil.copyfile(a.graph/name,a.output_graph/name)

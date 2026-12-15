@@ -15,9 +15,9 @@ assert titles['g.u']=='g.u' and titles['m.named']=='Existing name'
 assert len(changes)==2 and cvts=={'m.c','m.named','m.multi'}
 assert next(x for x in ts if x['MID']=='g.u')['Type-Status']=='no-type-record'
 path=[['m.c','r.spouse','m.a'],['m.c','r.spouse','m.b']]
-r={'Reference-ID':'q1','Source-Entity':'m.a','Source':'Alice','Answer-Entity':'["m.b"]','Answer':'["Bob"]','Path':m.js([path]),'Direction':'["<-","->"]','Rel-Key':'["r.spouse","r.spouse"]','Hops':'2','Path-Count':'1','Answer-Count':'1'}
+r={'Reference-ID':'q1','Source-Entity':'m.a','Source':'Alice','Answer-Entity':'["m.b"]','Answer':'["Bob"]','Paths':m.js([path]),'Direction':'["<-","->"]','Rel-Key':'["r.spouse","r.spouse"]','Hops':'2','Path-Count':'1','Answer-Count':'1'}
 newq,_,roles,distinct=m.synchronize([r],titles,{'r.spouse':'r.spouse'},set(map(tuple,path)),cvts)
-assert newq[0]['Path']==r['Path'] and newq[0]['Direction']==r['Direction']
+assert newq[0]['Paths']==r['Paths'] and newq[0]['Direction']==r['Direction']
 assert json.loads(newq[0]['Paths-Label'])==[[[titles['m.c'],'r.spouse','Alice'],[titles['m.c'],'r.spouse','Bob']]]
 assert roles['questions_with_cvt_intermediate']==1 and distinct['intermediate']==1
 try: m.synchronize([r],titles,{'r.spouse':'r.spouse'},set(),cvts)
@@ -41,13 +41,13 @@ if len(sys.argv)>1:
     csv.field_size_limit(sys.maxsize)
     _,rows=m.read(Path(sys.argv[1])); labels={}; edges=set(); rels={}
     for row in rows:
-        for p,pl in zip(json.loads(row['Path']),json.loads(row['Path-Label'])):
+        for p,pl in zip(json.loads(row['Paths']),json.loads(row['Paths-Label'])):
             for (h,r,t),(hl,rl,tl) in zip(p,pl):
                 for x,l in [(h,hl),(t,tl)]:
                     if x in labels: assert labels[x]==l
                     labels[x]=l
                 edges.add((h,r,t)); rels[r]=rl
     result,_,_,_=m.synchronize(rows,labels,rels,edges,set())
-    assert all(json.loads(a['Paths-Label'])==json.loads(b['Path-Label']) for a,b in zip(result,rows))
+    assert all(json.loads(a['Paths-Label'])==json.loads(b['Paths-Label']) for a,b in zip(result,rows))
     print(f'PASS: reconstructed original labels and traversal structure for {len(rows)} QA rows (reference-edge fixture, not full KG)')
 print('PASS: CVT label policy, forward/backward paths, unchanged IDs and missing-edge rejection')

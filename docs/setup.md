@@ -23,7 +23,7 @@ cwq_composition/
 │   ├── 03b_directional_prune.py
 │   ├── 03c_graph_metadata.py
 │   ├── 03d_enrich_cvt.py
-│   ├── 04a_finalize_qa.py
+│   ├── 04a_verify_qa.py
 │   ├── 04b_organize_qa.py
 │   └── test_*.py
 ├── scripts/

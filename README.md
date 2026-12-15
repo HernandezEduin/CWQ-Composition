@@ -37,13 +37,13 @@ CWQ-Composition/
 └── requirements.txt
 ```
 
-## Final outputs
+## Benchmark outputs
 
 | Component | Location |
 |---|---|
-| KG | `output/link_prediction_directional_typed_v2/` |
-| QA | `output/qa_final_typed_v2/` |
-| Pre-CVT metadata control | `output/link_prediction_directional/` |
+| KG | `output/kg/` |
+| QA | `output/qa/` |
+| Pre-CVT metadata control | `output/kg_pre_cvt/` |
 | Verification | `logs/reconstruction_reference_check.json` |
 
 The December 2026 reference build contains **104,638 entities, 450 relations, 673,581 triples and 12,032 QA instances** (9,746 train / 1,115 dev / 1,171 test), with 63,588 reference paths. See [dataset format](docs/dataset-format.md) and [reference statistics](docs/statistics.md).
@@ -59,7 +59,7 @@ The December 2026 reference build contains **104,638 entities, 450 relations, 67
 
 ## Evaluation and licensing
 
-The KG is benchmark-conditioned using released queries from all splits. Test answers are reconstructed from Freebase, not the official withheld answers. Reference trajectories and SPARQL are evaluation annotations, not inference inputs.
+The KG is benchmark-conditioned using released queries from all splits. Test answers are reconstructed from Freebase, not the official withheld answers. `Reference-ID` preserves the unique CWQ example ID; WebQuestionsSP IDs are supplementary provenance, not paraphrase-family identifiers. Reference trajectories and SPARQL are evaluation annotations, not inference inputs.
 
 Freebase is distributed under [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/). CWQ's original notice does not unambiguously license redistribution of its question data; seek clarification before publishing derived QA. The reconstruction code and its original documentation are licensed under the [MIT License](LICENSE), which does not extend to upstream data or grant redistribution rights to derived datasets. See [licensing and attribution](docs/licensing.md).
 

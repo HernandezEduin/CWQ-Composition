@@ -9,7 +9,7 @@ python -u code/03c_graph_metadata.py \
     --freebase "freebase/data/*.parquet" \
     --variant output/graph_directional_selected/h3_t80 \
     --seeds output/seeds --initial-nodes output/qa_temp/node_data.csv \
-    --output output/link_prediction_directional --logs logs \
+    --output output/kg_pre_cvt --logs logs \
     --threads 16 --memory 16GB
 ```
 
@@ -26,15 +26,15 @@ observation control for unnamed entities.
 
 ## Stage 03d: Type-aware CVT metadata and path labels
 
-Run this stage **after** [QA finalization and organization](qa-finalization.md).
+Run this stage **after** [QA verification and organization](qa-verification.md).
 
 ```bash
 python -u code/03d_enrich_cvt.py \
     --freebase "freebase/data/*.parquet" \
     --manifest logs/02_freebase_manifest.json \
-    --graph output/link_prediction_directional --qa-dir output/qa_final_clean --seeds output/seeds \
-    --output-graph output/link_prediction_directional_typed_v2 \
-    --output-qa output/qa_final_typed_v2 --logs logs/cvt_enrichment \
+    --graph output/kg_pre_cvt --qa-dir output/qa_clean --seeds output/seeds \
+    --output-graph output/kg \
+    --output-qa output/qa --logs logs/cvt_enrichment \
     --threads 16 --memory 16GB
 ```
 
@@ -53,6 +53,6 @@ topology, split assignments and reference trajectories do not change.
 
 `Paths-Label` is regenerated using the new node and relation titles for
 every reference triple; `Source` and `Answer` are synchronized as well.
-The script checks every reference edge against the final graph, validates
+The script checks every reference edge against the benchmark graph, validates
 traversal and answer endpoints, and regenerates all hop and answer-type
 subsets.

@@ -27,20 +27,20 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         d=Path(tmp);(d/'source').mkdir()
         def row(qid,query,split):
-            r={'ID':qid,'webqsp_ID':'family-'+split,'question':'question '+qid,'machine_question':'machine',
+            r={'ID':qid,'webqsp_ID':'shared-webqsp-source','question':'question '+('q1' if qid=='q3' else qid),'machine_question':'machine',
                'webqsp_question':'base','compositionality_type':'composition','sparql':query}
             if split!='test':r['answers']=[{'answer_id':'m.end','answer':'Old End','aliases':['Other End']}]
             return r
         for split,rr in [('train',[row('q1',standard,'train'),row('q2',manual,'train'),row('q4',one,'train'),row('q5',five,'train')]),
-                         ('dev',[]),('test',[row('q3',standard,'test')])]:
+                         ('dev',[]),('test',[row('q3',standard,'test'),row('q6',standard,'test')])]:
             (d/'source'/f'ComplexWebQuestions_{split}.json').write_text(json.dumps(rr))
         call(d,'01_prepare_qa.py')
         qa=d/'output/qa_temp/cwq_qa_nhop.csv';rows=read_csv(qa)
-        assert len(rows)==5 and json.loads(rows[0]['Direction'])==['<-','->']
+        assert len(rows)==6 and json.loads(rows[0]['Direction'])==['<-','->']
         assert rows[-1]['Answer-Entity']==''
         call(d,'02a_extract_seeds.py','--validate-only')
         # Simulate independently known exports to exercise stage 4 with no SQL dependency.
-        seed=d/'output/seeds';graph=d/'output/link_prediction';seed.mkdir();graph.mkdir()
+        seed=d/'output/seeds';graph=d/'output/kg_pre_cvt';seed.mkdir();graph.mkdir()
         records=[]
         for r in rows:
             q=parse_query(r['SPARQL'])
@@ -54,14 +54,27 @@ def main():
         (graph/'triplets.txt').write_bytes((seed/'seed_triplets.txt').read_bytes())
         write_csv(graph/'node_data.csv',['MID','Title','Alias'],[{'MID':mid,'Title':title,'Alias':''} for mid,title in [('m.start','Start'),('m.c','Center'),('m.end','End'),('m.extra','Extra')]+extra_titles])
         (graph/'statistics.json').write_text(json.dumps({'qa_sha256':sha(qa),'seed_sha256':sha(seed/'seed_triplets.txt'),'triplets_sha256':sha(graph/'triplets.txt'),'node_data_sha256':sha(graph/'node_data.csv')}))
-        call(d,'04a_finalize_qa.py','--output','output/qa_final')
-        final=read_csv(d/'output/qa_final/cwq_qa_nhop.csv'); assert len(final)==5
-        assert all(x['Source']=='Start' for x in final if int(x['Hops'])==2)
-        assert [int(x['Path-Count']) for x in final]==[2,3,1,1,2]
-        assert len(read_csv(d/'output/qa_final/cwq_qa_1hop.csv'))==1
-        assert len(read_csv(d/'output/qa_final/cwq_qa_5hop.csv'))==1
-        assert all('End' in json.loads(x['Answer']) for x in final)
-        assert final[-1]['Released-Answer-Entity']==''
+        call(d,'04a_verify_qa.py','--output','output/qa_verified')
+        verified=read_csv(d/'output/qa_verified/cwq_qa_nhop.csv'); assert len(verified)==6
+        assert all(x['Source']=='Start' for x in verified if int(x['Hops'])==2)
+        assert [int(x['Path-Count']) for x in verified]==[2,3,1,1,2,2]
+        assert len(read_csv(d/'output/qa_verified/cwq_qa_1hop.csv'))==1
+        assert len(read_csv(d/'output/qa_verified/cwq_qa_5hop.csv'))==1
+        assert all('End' in json.loads(x['Answer']) for x in verified)
+        assert verified[-1]['Released-Answer-Entity']==''
         assert 'graph-derived' in (d/'logs/04_answer_provenance.csv').read_text()
-        print('PASS: Python-only stages (mock seed/graph outputs)')
+        forbidden={'Question-Family-ID','Question-Family-Size','Question-Paraphrased','WebQSP-Question','Path','Path-Label'}
+        assert not forbidden & set(verified[0])
+        assert verified[0]['Reference-ID']=='q1' and verified[0]['WebQSP-ID']=='shared-webqsp-source'
+        assert 'Paths' in verified[0] and 'Paths-Label' in verified[0]
+        call(d,'04b_organize_qa.py','--qa','output/qa_verified/cwq_qa_nhop.csv','--output','output/qa_clean','--logs','logs/qa_clean')
+        primary=read_csv(d/'output/qa_clean/cwq_qa_nhop.csv')
+        supplement=read_csv(d/'output/qa_clean/cwq_qa_supplementary.csv')
+        assert [r['Reference-ID'] for r in primary]==['q1','q2','q4','q5','q6']
+        assert [r['Reference-ID'] for r in supplement]==[r['Reference-ID'] for r in primary]
+        assert not forbidden & (set(primary[0]) | set(supplement[0]))
+        assert 'Paths' in primary[0] and 'Paths-Label' in supplement[0]
+        assert 'WebQSP-ID' in supplement[0] and 'WebQSP-ID' not in primary[0]
+        assert not (d/'output/qa_clean/cwq_question_families.csv').exists()
+        print('PASS: Python-only stages, CWQ identifiers, schema and duplicate handling (mock seed/graph outputs)')
 if __name__=='__main__':main()

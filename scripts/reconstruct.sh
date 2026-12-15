@@ -59,7 +59,7 @@ if not needed <= schema:
 for script in ("cwq_common.py", "01_prepare_qa.py", "02a_extract_seeds.py",
                "02b_extract_directional_seeds.py", "03a_expand_graph.py",
                "03b_directional_prune.py", "03c_graph_metadata.py",
-               "04a_finalize_qa.py", "04b_organize_qa.py", "03d_enrich_cvt.py"):
+               "04a_verify_qa.py", "04b_organize_qa.py", "03d_enrich_cvt.py"):
     if not (Path("code") / script).is_file():
         raise SystemExit(f"Missing required script: code/{script}")
 for name in ("output", "logs"):
@@ -102,23 +102,23 @@ run "03b | Directional hybrid pruning (depth 3, threshold 80)" 03b_directional_p
 run "03c | Resolve multilingual metadata" 03c_graph_metadata.py \
     --freebase "$FREEBASE_GLOB" --variant output/graph_directional_selected/h3_t80 \
     --seeds output/seeds --initial-nodes output/qa_temp/node_data.csv \
-    --output output/link_prediction_directional --logs logs \
+    --output output/kg_pre_cvt --logs logs \
     --threads "$THREADS" --memory "$MEMORY"
 
-run "04a | Finalize path-verified QA" 04a_finalize_qa.py \
+run "04a | Verify QA paths against the pruned KG" 04a_verify_qa.py \
     --qa output/qa_temp/cwq_qa_nhop.csv --seeds output/seeds \
-    --graph output/link_prediction_directional --output output/qa_final_directional --logs logs
+    --graph output/kg_pre_cvt --output output/qa_verified --logs logs
 
 run "04b | Organize QA and remove train-overlapping test questions" 04b_organize_qa.py \
-    --qa output/qa_final_directional/cwq_qa_nhop.csv \
-    --output output/qa_final_clean --logs logs/qa_final_clean
+    --qa output/qa_verified/cwq_qa_nhop.csv \
+    --output output/qa_clean --logs logs/qa_clean
 
-# Stage 03d depends on the finalized, cleaned QA, so it runs last.
+# Stage 03d enriches the canonical KG and cleaned QA, so it runs last.
 run "03d | Enrich typed CVTs and synchronize Paths-Label" 03d_enrich_cvt.py \
     --freebase "$FREEBASE_GLOB" --manifest logs/02_freebase_manifest.json \
-    --graph output/link_prediction_directional --qa-dir output/qa_final_clean --seeds output/seeds \
-    --output-graph output/link_prediction_directional_typed_v2 \
-    --output-qa output/qa_final_typed_v2 --logs logs/cvt_enrichment \
+    --graph output/kg_pre_cvt --qa-dir output/qa_clean --seeds output/seeds \
+    --output-graph output/kg \
+    --output-qa output/qa --logs logs/cvt_enrichment \
     --threads "$THREADS" --memory "$MEMORY"
 
 printf '\n========== Reference-run comparison ==========\n'
@@ -146,4 +146,4 @@ Path("logs/reconstruction_reference_check.json").write_text(
     json.dumps({"expected":expected,"observed":{k:actual.get(k) for k in expected},
                 "mismatches":mismatches},indent=2)+"\n")
 PY
-printf '\nReconstruction complete.\nFinal KG: output/link_prediction_directional_typed_v2/\nFinal QA: output/qa_final_typed_v2/\nAudit logs: logs/\n'
+printf '\nReconstruction complete.\nBenchmark KG: output/kg/\nBenchmark QA: output/qa/\nAudit logs: logs/\n'

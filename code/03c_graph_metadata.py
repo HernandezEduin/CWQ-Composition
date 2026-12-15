@@ -13,7 +13,7 @@ def main():
     p.add_argument('--variant',type=Path,required=True)
     p.add_argument('--seeds',type=Path,default=Path('output/seeds'))
     p.add_argument('--initial-nodes',type=Path,default=Path('output/qa_temp/node_data.csv'))
-    p.add_argument('--output',type=Path,default=Path('output/link_prediction'))
+    p.add_argument('--output',type=Path,default=Path('output/kg_pre_cvt'))
     p.add_argument('--logs',type=Path,default=Path('logs'))
     p.add_argument('--threads',type=int,default=8)
     p.add_argument('--memory',default='8GB')

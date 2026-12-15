@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Split finalized CWQ QA into navigation and supplementary tables, removing test instances whose exact question also occurs in train."""
+"""Split path-verified CWQ QA into navigation and supplementary tables, removing test instances whose exact question also occurs in train."""
 import argparse
 import collections
 import csv
@@ -10,13 +10,13 @@ from pathlib import Path
 
 PRIMARY = [
     'Question-Number', 'Reference-ID', 'Question',
-    'Question-Family-ID', 'Question-Family-Size', 'Source', 'Source-Entity',
+    'Source', 'Source-Entity',
     'Answer', 'Answer-Entity', 'Direction', 'Rel-Key', 'Hops', 'SplitLabel',
-    'Path', 'Path-Count', 'Answer-Count',
+    'Paths', 'Path-Count', 'Answer-Count',
 ]
 SUPPLEMENT = [
-    'Question-Paraphrased', 'Question-Machine', 'SPARQL', 'Answer-Annotations', 'WebQSP-Question',
-    'Composition-Answer', 'Composition-Type', 'Released-Answer-Entity', 'Path-Label',
+    'Question-Machine', 'SPARQL', 'Answer-Annotations', 'WebQSP-ID',
+    'Composition-Answer', 'Composition-Type', 'Released-Answer-Entity', 'Paths-Label',
 ]
 
 def sha(path):
@@ -55,16 +55,9 @@ def main():
     ids = [r['Reference-ID'] for r in rows]
     if len(set(ids)) != len(ids) or len({r['Question-Number'] for r in rows}) != len(rows):
         raise ValueError('Nonunique question identifiers')
-    # Audit original family integrity before any filtering.
-    original_families = collections.defaultdict(list)
     bytext = collections.defaultdict(list)
     for r in rows:
-        original_families[r['Question-Family-ID']].append(r)
         bytext[r['Question']].append(r)
-    for family, rr in original_families.items():
-        if len({r['SplitLabel'] for r in rr}) != 1 or any(
-            int(r['Question-Family-Size']) != len(rr) for r in rr):
-            raise ValueError(f'Inconsistent input family: {family}')
     input_count = len(rows)
     input_split = dict(collections.Counter(r['SplitLabel'] for r in rows))
     train_text = {r['Question'] for r in rows if r['SplitLabel'] == 'train'}
@@ -74,28 +67,15 @@ def main():
     rows = [r.copy() for r in rows if r['Reference-ID'] not in removed_ids]
     if not rows:
         raise ValueError('No retained rows')
-    # Preserve stable identifiers, but update family sizes for affected families.
-    retained_sizes = collections.Counter(r['Question-Family-ID'] for r in rows)
-    family_changes = []
-    for family, rr in sorted(original_families.items()):
-        new_size = retained_sizes[family]
-        if new_size != len(rr):
-            family_changes.append({'Question-Family-ID': family,
-                                   'SplitLabel': rr[0]['SplitLabel'],
-                                   'Original-Size': len(rr), 'Retained-Size': new_size})
-    for r in rows:
-        r['Question-Family-Size'] = str(retained_sizes[r['Question-Family-ID']])
-    families = collections.defaultdict(list)
     flags = []
     dup = []
     path_flags = []
     totals = collections.Counter()
     for r in rows:
-        families[r['Question-Family-ID']].append(r)
         n = int(r['Hops'])
         directions = json.loads(r['Direction'])
         relations = json.loads(r['Rel-Key'])
-        paths = json.loads(r['Path'])
+        paths = json.loads(r['Paths'])
         answers = json.loads(r['Answer-Entity'])
         if not paths or not answers or len(paths) != int(r['Path-Count']) or len(answers) != int(r['Answer-Count']):
             raise ValueError(f'Missing evidence or inconsistent counts: {r["Reference-ID"]}')
@@ -149,14 +129,11 @@ def main():
             cross_groups += 1
             for r in rr:
                 cross_ids.add(r['Reference-ID'])
-                entry = {k:r[k] for k in ('Question','Reference-ID','Question-Number','Question-Family-ID','SplitLabel')}
+                entry = {k:r[k] for k in ('Question','Reference-ID','Question-Number','SplitLabel')}
                 entry['Decision'] = 'removed-test-duplicate' if r['Reference-ID'] in removed_ids else 'retained'
                 dup.append(entry)
     for f in flags:
         f['Cross-Split-Exact-Duplicate'] = int(f['Reference-ID'] in cross_ids)
-    for family, rr in families.items():
-        if len({r['SplitLabel'] for r in rr}) != 1 or any(int(r['Question-Family-Size']) != len(rr) for r in rr):
-            raise ValueError(f'Inconsistent family: {family}')
     if a.output.resolve() == a.logs.resolve():
         raise ValueError('Output and logs directories must differ')
     fresh(a.output)
@@ -169,23 +146,15 @@ def main():
         write(a.output/f'cwq_qa_{n}hop.csv', PRIMARY, (r for r in rows if int(r['Hops'])==n))
     for tag, condition in [('sa', lambda n:n==1), ('ma',lambda n:n>1)]:
         write(a.output/f'cwq_qa_{tag}_nhop.csv',PRIMARY,(r for r in rows if condition(int(r['Answer-Count']))))
-    write(a.output/'cwq_question_families.csv',
-          ['Question-Family-ID','Question-Family-Size','SplitLabel','Question-Numbers','Reference-IDs'],
-          ({'Question-Family-ID':f,'Question-Family-Size':len(rr),'SplitLabel':rr[0]['SplitLabel'],
-            'Question-Numbers':json.dumps([int(r['Question-Number']) for r in rr]),
-            'Reference-IDs':json.dumps([r['Reference-ID'] for r in rr])}
-           for f,rr in sorted(families.items())))
     write(a.logs/'04b_question_flags.csv', list(flags[0]),flags)
     write(a.logs/'04b_path_flags.csv',
           ['Reference-ID','SplitLabel','Path-Index','Repeated-Entity','Immediate-Node-Backtrack','Traversal-Nodes'],path_flags)
     write(a.logs/'04b_cross_split_duplicates.csv',
-          ['Question','Reference-ID','Question-Number','Question-Family-ID','SplitLabel','Decision'],dup)
+          ['Question','Reference-ID','Question-Number','SplitLabel','Decision'],dup)
     write(a.logs/'04b_removed_test_duplicates.csv', fields, removed)
-    write(a.logs/'04b_family_size_changes.csv',
-          ['Question-Family-ID','SplitLabel','Original-Size','Retained-Size'], family_changes)
     if any(r['SplitLabel']=='test' and r['Question'] in train_text for r in rows):
         raise ValueError('Train-test exact duplicate survived')
-    # Check lossless join of actual serialized output back to retained records with updated family sizes.
+    # Check lossless join of actual serialized output back to retained records.
     _, pr = read(primary)
     _, sr = read(supplement)
     sm = {r['Reference-ID']:r for r in sr}
@@ -196,7 +165,7 @@ def main():
              'supplementary_sha256':sha(supplement), 'retained':len(rows),
              'input_questions':input_count, 'input_by_split':input_split,
              'removed':len(removed),'removed_test_duplicates':len(removed),
-             'affected_families':len(family_changes),'families':len(families),'by_split':dict(collections.Counter(r['SplitLabel'] for r in rows)),
+             'by_split':dict(collections.Counter(r['SplitLabel'] for r in rows)),
              'cross_split_exact_duplicate_groups':cross_groups,
              'cross_split_exact_duplicate_instances':len(cross_ids),
              'retained_cross_split_exact_duplicate_groups':sum(
