@@ -16,7 +16,7 @@
   choices, not graph-construction operations.
 - During inference, expose only the natural-language question, topic and
   allowed graph observations; do not supply gold `Direction`, `Rel-Key`,
-  `Paths`, `Paths-Label`, answers or SPARQL. If the protocol supplies hop count,
+  `Multi-Paths`, `Multi-Paths-Label`, answers or SPARQL. If the protocol supplies hop count,
   disclose that choice.
 - Typed CVT labels expose schema-level information, not a description of
   adjacent facts. Retain the pre-enrichment node table for controlled
