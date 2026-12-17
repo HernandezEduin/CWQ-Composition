@@ -27,6 +27,15 @@ newq,_,roles,distinct=m.synchronize([r],titles,{'r.spouse':'r.spouse'},set(map(t
 assert newq[0]['Paths']==r['Paths'] and newq[0]['Direction']==r['Direction']
 assert json.loads(newq[0]['Paths-Label'])==[[[titles['m.c'],'r.spouse','Alice'],[titles['m.c'],'r.spouse','Bob']]]
 assert roles['questions_with_cvt_intermediate']==1 and distinct['intermediate']==1
+# Final output wraps all paths once, retaining native orientation and label alignment.
+old_paths = newq[0]['Paths']
+old_labels = newq[0]['Paths-Label']
+fields = m.finalize_paths(list(r), newq)
+assert fields[fields.index('Multi-Paths')+1]=='Multi-Paths-Label'
+assert 'Paths' not in newq[0] and 'Paths-Label' not in newq[0]
+assert json.loads(newq[0]['Multi-Paths'])==[json.loads(old_paths)]
+assert json.loads(newq[0]['Multi-Paths-Label'])==[json.loads(old_labels)]
+assert newq[0]['Direction']==r['Direction']
 try: m.synchronize([r],titles,{'r.spouse':'r.spouse'},set(),cvts)
 except ValueError: pass
 else: raise AssertionError('Missing edge was not rejected')
@@ -48,6 +57,12 @@ if len(sys.argv)>1:
     csv.field_size_limit(sys.maxsize)
     _,rows=m.read(Path(sys.argv[1])); labels={}; edges=set(); rels={}
     for row in rows:
+        # Accept the final four-layer CSV or a legacy three-layer fixture.
+        if 'Multi-Paths' in row:
+            for old, new in [('Paths','Multi-Paths'),('Paths-Label','Multi-Paths-Label')]:
+                groups=json.loads(row.pop(new))
+                assert len(groups)==1
+                row[old]=m.js(groups[0])
         for p,pl in zip(json.loads(row['Paths']),json.loads(row['Paths-Label'])):
             for (h,r,t),(hl,rl,tl) in zip(p,pl):
                 for x,l in [(h,hl),(t,tl)]:
