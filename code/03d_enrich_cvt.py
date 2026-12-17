@@ -184,6 +184,19 @@ def synchronize(rows,titles,rel_titles,edges,cvts):
         updated.append(r)
     return updated,changes,dict(roles),{k:len(v) for k,v in distinct_roles.items()}
 
+def finalize_paths(fields, rows):
+    """Wrap all paths in a single group for MQuAKE-ST-compatible final QA."""
+    names = {'Paths': 'Multi-Paths', 'Paths-Label': 'Multi-Paths-Label'}
+    final_fields = []
+    for name in fields:
+        final_fields.append(names.get(name, name))
+        if name == 'Paths':
+            final_fields.append('Multi-Paths-Label')
+    for row in rows:
+        for old, new in names.items():
+            row[new] = '[' + row.pop(old) + ']'
+    return final_fields
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--freebase',required=True);p.add_argument('--manifest',type=Path,default=Path('logs/02_freebase_manifest.json'))
@@ -220,8 +233,8 @@ def main():
     # Preserve immutable IDs and original field serialization except the two display labels.
     for orig,new in zip(qa,updated):
         if any(orig[k]!=new[k] for k in qf if k not in ('Source','Answer')): raise ValueError('Unexpected QA mutation')
-    fields=qf.copy();fields.insert(fields.index('Paths')+1,'Paths-Label')
-    # Move Paths-Label to the primary table, regenerated from canonical titles.
+    fields=finalize_paths(qf,updated)
+    # Move regenerated path labels to the primary table and wrap both path columns.
     # Original Stage 04b files remain untouched; preserve old label values in audit.
     sf=[k for k in sf if k!='Paths-Label']
     write(a.logs/'03d_previous_path_labels.csv',['Reference-ID','Paths-Label'],({'Reference-ID':r['Reference-ID'],'Paths-Label':r['Paths-Label']} for r in supp))
