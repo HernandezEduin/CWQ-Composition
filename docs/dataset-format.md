@@ -49,12 +49,12 @@ the authoritative entity identifiers.
 | `Rel-Key` | JSON list of relation IDs in traversal order |
 | `Hops` | Number of native edges in the reference query |
 | `SplitLabel` | `train`, `dev` or `test` |
-| `Paths` | JSON list of all reference paths, each an ordered list of native triples |
-| `Paths-Label` | Same nested structure as `Paths`, using canonical labels |
+| `Multi-Paths` | Four-level JSON list: group → path → hop → triple components |
+| `Multi-Paths-Label` | Same structure as `Multi-Paths`, using canonical labels |
 | `Path-Count` | Number of distinct reference trajectories |
 | `Answer-Count` | Number of distinct verified answers |
 
-There are 15 primary columns. In both path fields, each triple retains native
+There are 15 primary columns. Each QA row stores a single outer group containing all reference trajectories, matching MQuAKE-ST. `Path-Count` counts the paths inside that group, not the group itself. In both path fields, each triple retains native
 head/relation/tail orientation, even for a backwards traversal. `Direction`
 determines how the triples are traversed. Labels are for display; MIDs are
 authoritative for identity and evaluation.
