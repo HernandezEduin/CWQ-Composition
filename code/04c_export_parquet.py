@@ -20,8 +20,8 @@ SCHEMA = [
     ("Rel-Key", "VARCHAR[]"),
     ("Hops", "BIGINT"),
     ("SplitLabel", "VARCHAR"),
-    ("Paths", "VARCHAR[][][]"),
-    ("Paths-Label", "VARCHAR[][][]"),
+    ("Multi-Paths", "VARCHAR[][][][]"),
+    ("Multi-Paths-Label", "VARCHAR[][][][]"),
     ("Path-Count", "BIGINT"),
     ("Answer-Count", "BIGINT"),
 ]
@@ -79,10 +79,12 @@ def read_qa(path):
                 raise ValueError(f"Invalid hop count: {ref}")
             if (q["Answer-Count"] <= 0 or len(q["Answer"]) != q["Answer-Count"]
                     or len(q["Answer-Entity"]) != q["Answer-Count"]
-                    or q["Path-Count"] <= 0 or len(q["Paths"]) != q["Path-Count"]
-                    or len(q["Paths-Label"]) != q["Path-Count"]):
+                    or q["Path-Count"] <= 0 or len(q["Multi-Paths"]) != 1
+                    or len(q["Multi-Paths-Label"]) != 1
+                    or len(q["Multi-Paths"][0]) != q["Path-Count"]
+                    or len(q["Multi-Paths-Label"][0]) != q["Path-Count"]):
                 raise ValueError(f"Invalid answer/path counts: {ref}")
-            for paths in (q["Paths"], q["Paths-Label"]):
+            for paths in (q["Multi-Paths"][0], q["Multi-Paths-Label"][0]):
                 if any(len(p) != n or any(len(t) != 3 for t in p) for p in paths):
                     raise ValueError(f"Invalid path shape: {ref}")
             groups[split].append(tuple(q[k] for k in FIELDS))
