@@ -18,15 +18,18 @@ def main():
             return [i, f"q{i}", 'Question, "quoted"\nsecond line', "Topic", "m.a",
                     json.dumps(["Answer", "Answer"]), json.dumps(["m.b", "m.c"]),
                     json.dumps(["<-", "->"]), json.dumps(["r.a", "r.b"]), 2, split,
-                    json.dumps([[["m.x", "r.a", "m.a"], ["m.x", "r.b", end]]
-                                for end in ("m.b", "m.c")]),
-                    json.dumps([[["CVT (Performance)", "r.a", "Topic"],
-                                 ["CVT (Performance)", "r.b", "Answer"]]] * 2),
+                    json.dumps([[[["m.x", "r.a", "m.a"], ["m.x", "r.b", end]]
+                                for end in ("m.b", "m.c")]]),
+                    json.dumps([[[["CVT (Performance)", "r.a", "Topic"],
+                                 ["CVT (Performance)", "r.b", "Answer"]]] * 2]),
                     2, 2]
         with qa.open("w", encoding="utf-8", newline="") as f:
             w = csv.writer(f)
             w.writerow(m.FIELDS)
             w.writerows(row(i, split) for i, split in enumerate(("train", "test", "dev", "train"), 1))
+        groups = m.read_qa(qa)
+        assert len(groups["train"][0][m.FIELDS.index("Multi-Paths")]) == 1
+        assert len(groups["train"][0][m.FIELDS.index("Multi-Paths")][0]) == 2
         stats = m.export(qa, out, report)
         assert stats["total_rows"] == 4 and stats["round_trip_verified"]
         assert {s: v["rows"] for s, v in stats["splits"].items()} == {"train": 2, "dev": 1, "test": 1}
