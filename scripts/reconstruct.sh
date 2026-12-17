@@ -77,7 +77,7 @@ run "04b | Organize QA and remove train-overlapping test questions" 04b_organize
     --output output/qa_clean --logs logs/qa_clean
 
 # Stage 03d enriches the canonical KG and cleaned QA before optional export.
-run "03d | Enrich typed CVTs and synchronize Paths-Label" 03d_enrich_cvt.py \
+run "03d | Enrich typed CVTs and finalize Multi-Paths-Label" 03d_enrich_cvt.py \
     --freebase "$FREEBASE_GLOB" --manifest logs/02_freebase_manifest.json \
     --graph output/kg_pre_cvt --qa-dir output/qa_clean --seeds output/seeds \
     --output-graph output/kg \
