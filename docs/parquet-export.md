@@ -27,7 +27,7 @@ python code/04c_export_parquet.py \
 | `output/qa/parquet/dev.parquet` | 1,115 |
 | `output/qa/parquet/test.parquet` | 1,171 |
 
-Counts are observed from the input, not hard-coded export targets. All 15 primary fields are preserved, including `SplitLabel`. The integer fields `Question-Number`, `Hops`, `Path-Count` and `Answer-Count` use BIGINT; `Answer`, `Answer-Entity`, `Direction`, and `Rel-Key` use lists of strings; `Paths` and `Paths-Label` use three nested list levels (paths, triples, string components). Other columns use strings. The lists are native Parquet values, not JSON strings. Compression is Zstandard.
+Counts are observed from the input, not hard-coded export targets. All 15 primary fields are preserved, including `SplitLabel`. The integer fields `Question-Number`, `Hops`, `Path-Count` and `Answer-Count` use BIGINT; `Answer`, `Answer-Entity`, `Direction`, and `Rel-Key` use lists of strings; `Multi-Paths` and `Multi-Paths-Label` use four nested list levels (group, path, hop, string components). Each row has one outer group containing all reference paths. Other columns use strings. The lists are native Parquet values, not JSON strings. Compression is Zstandard.
 
 All three files are read back and compared with the parsed CSV records, including ordering, nested values and schema. The summary in `logs/04c_parquet_summary.json` records input and output hashes, row counts and the round-trip result. Existing Parquet output or report files are not overwritten.
 
