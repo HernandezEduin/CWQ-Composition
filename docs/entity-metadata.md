@@ -53,8 +53,10 @@ unresolved unnamed entities retain their MID. Types are taken from the
 schema, not synthesized from neighboring facts. The native IDs, graph
 topology, split assignments and reference trajectories do not change.
 
-`Paths-Label` is regenerated using the new node and relation titles for
-every reference triple; `Source` and `Answer` are synchronized as well.
+The final `Multi-Paths-Label` is regenerated using the new node and relation titles for
+every reference triple; `Source` and `Answer` are synchronized as well. Both
+`Multi-Paths` and `Multi-Paths-Label` wrap the existing paths in a single outer
+group to match MQuAKE-ST; intermediate-stage and audit columns keep their original names.
 The script checks every reference edge against the benchmark graph, validates
 traversal and answer endpoints, and regenerates all hop and answer-type
 subsets.
